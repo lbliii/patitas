@@ -1,0 +1,12 @@
+{
+  "name": "Patitas documentation",
+  "short_name": "Patitas",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

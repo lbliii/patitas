@@ -22,11 +22,10 @@ Parse Markdown to a typed AST and render to HTML in 2 minutes.
 
 ## Prerequisites
 
-:::{checklist} Before You Start
-:show-progress:
+**Before You Start**
+
 - [ ] [[docs/get-started/installation|Patitas installed]]
 - [ ] Python 3.14+ available
-:::{/checklist}
 
 ## Step 1: Parse Markdown
 

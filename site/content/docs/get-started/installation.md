@@ -21,11 +21,10 @@ icon: download
 
 ## Requirements
 
-:::{checklist} Prerequisites
-:show-progress:
+**Prerequisites**
+
 - [ ] Python 3.14 or later installed
 - [x] No runtime dependencies (core)
-:::{/checklist}
 
 ## Install
 

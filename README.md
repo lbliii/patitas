@@ -7,156 +7,30 @@
 [![CommonMark](https://img.shields.io/badge/CommonMark-0.31.2-brightgreen.svg)](https://spec.commonmark.org/0.31.2/)
 [![ReDoS Safe](https://img.shields.io/badge/ReDoS-Safe-brightgreen.svg)](docs/security.md)
 
-**A Python Markdown parser and CommonMark parser for typed ASTs, frontmatter, directives, and notebook content.**
+**Read the headings. Render the same document.**
 
-```python
-from patitas import Markdown
+Patitas turns Markdown into a typed tree. Inspect its structure, collect links or build a table of contents before rendering HTML.
 
-md = Markdown()
-html = md("# Hello **World**")
-```
+[Parse a document](https://lbliii.github.io/patitas/docs/get-started/) · [Explore extensions](https://lbliii.github.io/patitas/docs/extending/) · [Architecture](docs/architecture-guide.md)
 
----
-
-## What is Patitas?
-
-Patitas is a pure-Python Markdown parser that parses to a typed AST and renders to
-HTML. It's CommonMark 0.31.2 compliant, has a single runtime dependency (PyYAML,
-used for frontmatter), and is built for Python 3.14+.
-
-**Why people pick it:**
-
-- **ReDoS-resistant** — hand-written FSM lexer, no regex backtracking; a bounded nesting depth guards against stack exhaustion on adversarial input. See [security](docs/security.md) for the current threat model.
-- **Typed AST** — Frozen dataclasses (`Heading`, `Paragraph`, `Strong`, etc.) with IDE autocomplete and type checking.
-- **CommonMark** — Full 0.31.2 spec compliance (652 examples).
-- **Incremental parsing** — Re-parse only changed blocks; ~170x faster for small edits than full re-parse (up to ~430x for edits near the start of a document).
-- **Free-threading native** — Frozen AST, `ContextVar` config, no shared mutable parser state. Parallel speedups vary by Python build, hardware, and corpus.
-- **LLM-safe** — `render_llm` + composable `sanitize` policies for RAG, retrieval, safe context.
-- **Directives** — MyST-style blocks (admonition, dropdown, tabs) plus custom directives.
-- **Notebook + frontmatter support** — Parse `.ipynb` content and YAML frontmatter as part of content pipelines.
-
-## Use Patitas For
-
-- **Markdown to HTML pipelines** — Render docs, blogs, and site content from Python
-- **Typed Markdown processing** — Analyze or transform documents through a typed AST
-- **Secure user-input parsing** — Handle untrusted Markdown without regex backtracking risk
-- **Content tooling** — Frontmatter extraction, excerpts, meta descriptions, and notebook conversion
-- **Modern docs stacks** — Directives, syntax highlighting, LLM-safe rendering, and incremental parsing
-
----
-
-## What it does
-
-| Function | Description |
-|----------|-------------|
-| `parse(source)` | Parse Markdown to typed AST |
-| `parse_frontmatter(content)` | Parse YAML frontmatter to (metadata, body) |
-| `parse_notebook(content, source_path?)` | Parse Jupyter .ipynb to (markdown, metadata) |
-| `parse_incremental(new, prev, ...)` | Re-parse only the changed region (O(change)) |
-| `render(doc)` | Render AST to HTML |
-| `render_llm(doc)` | Render AST to LLM-friendly plain text (no HTML) |
-| `sanitize(doc, policy)` | Strip HTML, dangerous URLs, zero-width chars |
-| `lint(source)` | Lint Markdown over the typed AST, returning `Diagnostic`s |
-| `extract_text(node)` | Extract plain text from any AST node |
-| `extract_excerpt(ast, source, ...)` | Structurally correct excerpt from AST (list previews, meta) |
-| `extract_meta_description(ast, source)` | Meta description from first paragraph/heading |
-| `extract_body(content)` | Strip --- delimited frontmatter block (no YAML parse) |
-| `Markdown()` | All-in-one parser and renderer |
-
-The public compatibility boundary is the top-level `patitas` package. Prefer
-`from patitas import ...` for integrations; direct imports from parser, lexer,
-and renderer implementation modules are still pre-1.0 internals unless the API
-reference says otherwise.
-
----
-
-## More Features
-
-- **ReDoS-resistant** — hand-written FSM lexer, no regex backtracking; a bounded nesting depth guards against stack exhaustion on adversarial input. See [security](docs/security.md) for the current threat model.
-- **Typed AST** — Frozen dataclasses (`Heading`, `Paragraph`, `Strong`, etc.) with IDE autocomplete and type checking.
-- **CommonMark** — Full 0.31.2 spec compliance (652 examples).
-- **Incremental parsing** — Re-parse only changed blocks; ~170x faster for small edits than full re-parse (up to ~430x for edits near the start of a document).
-- **Free-threading native** — Frozen AST, `ContextVar` config, no shared mutable parser state. Parallel speedups vary by Python build, hardware, and corpus.
-- **LLM-safe** — `render_llm` + composable `sanitize` policies for RAG, retrieval, safe context.
-- **Directives** — MyST-style blocks (admonition, dropdown, tabs) plus custom directives.
-- **Plugins** — Tables, footnotes, math, strikethrough, task lists.
-- **Linting** — `lint(source)` + a stateless `LintRule` protocol; a ruff-for-Markdown with three starter rules. See [linting](docs/linting.md).
-- **Minimal dependencies** — PyYAML for frontmatter; core parser is pure Python.
-
-GFM-style features are available through plugins. Measured GFM 0.29 compliance is
-**654/672 (97.3%)** with the GFM plugins enabled
-(`Markdown(plugins=["table", "strikethrough", "task_lists", "autolinks"])`); the
-remaining gap is the tagfilter extension, CommonMark 0.28-vs-0.31.2 emphasis
-drift, and a few autolink edge cases. See
-[GFM compliance tracking](docs/gfm-compliance.md).
-
----
-
-## Installation
+**Beta · Python 3.14+**
 
 ```bash
 pip install patitas
 ```
 
-Requires Python 3.14+
-
-**Optional extras:**
-
-```bash
-pip install patitas[syntax]      # Syntax highlighting via Rosettes
-pip install patitas[all]         # All optional features
-```
-
----
-
-## Quick Start
-
-### Parse and render
-
 ```python
 from patitas import parse, render
 
-doc = parse("# Hello **World**")
-html = render(doc)
-# <h1 id="hello-world">Hello <strong>World</strong></h1>
+document = parse("# Release notes")
+print(document.children[0].level)
+print(render(document))
 ```
 
-### Frontmatter
-
-Parse YAML frontmatter from Markdown or other content, returning a `(metadata, body)` tuple:
-
-```python
-from patitas import parse_frontmatter, extract_body
-
-content = """---
-title: Hello
-weight: 10
----
-# Body content
-"""
-metadata, body = parse_frontmatter(content)
-# metadata: {"title": "Hello", "weight": 10.0}
-# body: "# Body content"
-
-# When YAML is broken, extract_body strips the --- block without parsing
-body_only = extract_body(content)
-```
-
-### Notebook support
-
-Parse Jupyter notebooks (.ipynb) to Markdown content and metadata — stdlib JSON only:
-
-```python
-from patitas import parse_notebook
-
-with open("demo.ipynb") as f:
-    content, metadata = parse_notebook(f.read(), "demo.ipynb")
-
-# content: Markdown string (cells → fenced code, outputs → HTML)
-# metadata: title, type, notebook{kernel_name, cell_count}, etc.
-```
-
----
+The first line is `1`. The HTML contains a heading with the ID `release-notes`.
+Default rendering preserves raw HTML and URLs. For user submissions, review the
+[output sanitization policy](https://github.com/lbliii/patitas/blob/main/docs/security.md#output-sanitization)
+before displaying the result.
 
 ## Security
 
@@ -372,24 +246,6 @@ html = md(source)
 ```
 
 [Full migration guide →](docs/migrate-from-mistune.md)
-
----
-
-## The Bengal Ecosystem
-
-A structured reactive stack — every layer written in pure Python for 3.14t free-threading.
-
-| | | | |
-|--:|---|---|---|
-| **ᓚᘏᗢ** | [Bengal](https://github.com/lbliii/bengal) | Static site generator | [Docs](https://lbliii.github.io/bengal/) |
-| **∿∿** | [Purr](https://github.com/lbliii/purr) | Content runtime | — |
-| **⌁⌁** | [Chirp](https://github.com/lbliii/chirp) | Web framework | [Docs](https://lbliii.github.io/chirp/) |
-| **=^..^=** | [Pounce](https://github.com/lbliii/pounce) | ASGI server | [Docs](https://lbliii.github.io/pounce/) |
-| **)彡** | [Kida](https://github.com/lbliii/kida) | Template engine | [Docs](https://lbliii.github.io/kida/) |
-| **ฅᨐฅ** | **Patitas** | Markdown parser ← You are here | [Docs](https://lbliii.github.io/patitas/) |
-| **⌾⌾⌾** | [Rosettes](https://github.com/lbliii/rosettes) | Syntax highlighter | [Docs](https://lbliii.github.io/rosettes/) |
-
-Python-native. Free-threading ready. No npm required.
 
 ---
 

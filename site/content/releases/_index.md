@@ -27,13 +27,13 @@ Release history and changelogs.
 
 ## Latest Release
 
-- [[releases/0.4.0|0.4.0]] — Content linting, sanitizer XSS fix, directive rendering fix, nesting limits (2026-06-15)
-- [[releases/0.3.5|0.3.5]] — O(log n) line lookup, benchmark suite, excerpt/directive fixes (2026-03-09)
-- [[releases/0.3.4|0.3.4]] — Fix preserves_raw_content for list-table directives (2026-03-06)
-- [[releases/0.3.3|0.3.3]] — Frontmatter parsing (parse_frontmatter, extract_body) (2026-03-01)
-- [[releases/0.3.2|0.3.2]] — LLM renderer, sanitization, extract_text, parallel benchmark (2026-03-01)
-- [[releases/0.3.1|0.3.1]] — Parse cache, excerpt support, examples, directive fix (2026-02-15)
-- [[releases/0.3.0|0.3.0]] — Notebook parsing, MathRole KaTeX compatibility (2026-02-14)
+- [0.4.0](/releases/0.4.0/) — Content linting, sanitizer XSS fix, directive rendering fix, nesting limits (2026-06-15)
+- [0.3.5](/releases/0.3.5/) — O(log n) line lookup, benchmark suite, excerpt/directive fixes (2026-03-09)
+- [0.3.4](/releases/0.3.4/) — Fix preserves_raw_content for list-table directives (2026-03-06)
+- [0.3.3](/releases/0.3.3/) — Frontmatter parsing (parse_frontmatter, extract_body) (2026-03-01)
+- [0.3.2](/releases/0.3.2/) — LLM renderer, sanitization, extract_text, parallel benchmark (2026-03-01)
+- [0.3.1](/releases/0.3.1/) — Parse cache, excerpt support, examples, directive fix (2026-02-15)
+- [0.3.0](/releases/0.3.0/) — Notebook parsing, MathRole KaTeX compatibility (2026-02-14)
 
 ## Version Policy
 
