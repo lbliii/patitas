@@ -60,6 +60,17 @@ def test_production_build_emits_html_for_guides_and_dated_releases(public: Path)
     assert article["datePublished"].startswith("2026-12-13")
 
 
+def test_generated_node_examples_are_literal(public: Path):
+    nodes = public / "api/patitas/nodes"
+    markdown = (nodes / "index.md").read_text()
+    assert "```markdown\n:::{name} title\n:option: value\ncontent\n:::\n```" in markdown
+    assert '<a href="url" title="title">text</a>' in markdown
+    html = (nodes / "index.html").read_text()
+    assert "&amp;lt;sup" not in html
+    assert "&amp;lt;img" not in html
+    assert "<code>**text**</code>" in html
+
+
 class _Page(HTMLParser):
     def __init__(self, source: str):
         super().__init__()
