@@ -9,6 +9,7 @@ from pathlib import PurePosixPath
 from urllib.parse import quote, unquote
 
 from patitas.lexer import Lexer
+from patitas.parsing.inline.links import _parse_inline_link, _parse_link_destination
 from patitas.sanitize import _scheme_allowed
 from patitas.tokens import TokenType as T
 
@@ -35,9 +36,68 @@ _WIKI = re.compile(r"(?<![!\\\[])\[\[([^\[\]\s|]+)(?:\|([^\[\]]+))?\]\](?!\]|:[ 
 _LEGACY = re.compile(r":::(note|tip|warning|danger|important)\[([^\n]+)\]")
 _CARD_ATTRS = re.compile(r"^(- \[[^\n]+\]\([^\n)]+\)) \{((?:(?:icon|badge)=[\w-]+ ?)+)\}$")
 _RUN = re.compile(r"`+")
+_QUOTE_PREFIX = re.compile(r"(?: {0,3}> ?)+")
 _ROLE = re.compile(r"\{([a-zA-Z][\w:-]*)\}$")
-_LINK = re.compile(r"(\]\()([^\s()<>]+)(?=\s|\))")
 _TITLE = re.compile(r"""\btitle=(?:"([^"]*)"|'([^']*)'|(\S+))""")
+
+
+def _quoted_fences(lines: list[str]) -> dict[int, tuple[int, bool]]:
+    """Map quoted openers to their exclusive end and whether a closer was present.
+
+    Quote markers are part of the source, so only a closer at the opening
+    depth can end the example. Leaving the quote ends an unclosed fence.
+    """
+    spans = {}
+    depth = 0
+    start = width = 0
+    marker = ""
+    for row, raw in enumerate(lines):
+        if not depth and (">" not in raw or ("```" not in raw and "~~~" not in raw)):
+            continue
+        line = raw.expandtabs(4)
+        prefix = _QUOTE_PREFIX.match(line)
+        current = prefix[0].count(">") if prefix else 0
+        if current < depth:
+            spans[start] = (row, False)
+            depth = 0
+        if not prefix or (depth and current != depth):
+            continue
+        body = line[prefix.end() :].rstrip(" \r")
+        content = body.lstrip(" ")
+        if len(body) - len(content) > 3:
+            continue
+        if depth:
+            if len(content) >= width and not content.strip(marker):
+                spans[start] = (row + 1, True)
+                depth = 0
+        elif content.startswith(("```", "~~~")):
+            marker = content[0]
+            info = content.lstrip(marker)
+            if marker == "`" and "`" in info:
+                continue
+            start, depth, width = row, current, len(content) - len(info)
+    if depth:
+        spans[start] = (len(lines), False)
+    return spans
+
+
+def _url_path(url: str) -> str:
+    """Keep the raw path separate from a possibly escaped query or fragment."""
+    return url.partition("#")[0].partition("?")[0]
+
+
+def _page_paths(key: str) -> tuple[str, ...]:
+    if key == ".":
+        return ("_index.md", "index.md")
+    return (key, key + ".md", posixpath.join(key, "_index.md"), posixpath.join(key, "index.md"))
+
+
+def _escaped(source: str, pos: int) -> bool:
+    """An odd run of immediately preceding backslashes escapes one character."""
+    i = pos
+    while i and source[i - 1] == "\\":
+        i -= 1
+    return (pos - i) % 2 == 1
 
 
 def _literal(source: str) -> str:
@@ -75,7 +135,9 @@ class _Export:
 
     def target(self, url: str, *, wiki: bool = False) -> str:
         """Resolve against the input inventory only. Never fetch or open a target."""
-        base, mark, fragment = url.partition("#")
+        # Match only the path. Keep query parameters and fragments exactly as written.
+        base = _url_path(url)
+        suffix = url[len(base) :]
         if not base or base.startswith("//") or ":" in base:
             return url
         directory = posixpath.dirname(self.path)
@@ -84,27 +146,51 @@ class _Export:
         if rooted and self.base_path:
             local = local.removeprefix(self.base_path.strip("/") + "/")
         key = posixpath.normpath(local if rooted else posixpath.join(directory, local))
-        if key == ".":
-            key = ""
         if self.pages:
-            for candidate in (
-                key,
-                key + ".md",
-                posixpath.join(key, "_index.md"),
-                posixpath.join(key, "index.md"),
-            ):
+            for candidate in _page_paths(key):
                 if candidate in self.pages:
-                    return quote(posixpath.relpath(candidate, directory or ".")) + mark + fragment
-            if wiki or (PurePosixPath(local).suffix in {"", ".md"} and "?" not in base):
+                    return quote(posixpath.relpath(candidate, directory or ".")) + suffix
+            # Catalog aliases apply only after a literal inventory miss.
+            # Bare wiki paths can be relative to docs/. Rooted .md routes can
+            # denote the Markdown representation of a directory index.
+            aliases = ()
+            if (
+                wiki
+                and rooted
+                and not base.startswith("/")
+                and not key.startswith("docs/")
+                and key not in {".", "..", "docs"}
+                and not key.startswith("../")
+            ):
+                aliases = _page_paths("docs/" + key)
+            elif base.startswith("/") and key.endswith(".md"):
+                stem = key.removesuffix(".md")
+                aliases = (posixpath.join(stem, "_index.md"), posixpath.join(stem, "index.md"))
+            matches = self.pages.intersection(aliases)
+            if len(matches) == 1:
+                return quote(posixpath.relpath(matches.pop(), directory or ".")) + suffix
+            if matches:
+                self.warn(f"ambiguous catalog alias for {url!r}")
+                return url
+            # A page such as guides/start.md can be published at guides/start/.
+            # Only try that extra directory for a relative route after a file miss.
+            if (
+                not rooted
+                and local.endswith("/")
+                and not local.rstrip("/").endswith(".md")
+                and posixpath.basename(self.path) not in {"index.md", "_index.md"}
+            ):
+                route = posixpath.normpath(posixpath.join(self.path.removesuffix(".md"), local))
+                matches = self.pages.intersection(_page_paths(route))
+                if len(matches) == 1:
+                    return quote(posixpath.relpath(matches.pop(), directory or ".")) + suffix
+                if matches:
+                    self.warn(f"ambiguous published route for {url!r}")
+                    return url
+            if wiki or PurePosixPath(local).suffix in {"", ".md"}:
                 self.warn(f"no exported page for {url!r}")
         if wiki and rooted:
-            return (
-                "/"
-                + base.strip("/")
-                + ("" if PurePosixPath(base).suffix else "/")
-                + mark
-                + fragment
-            )
+            return "/" + base.strip("/") + ("" if PurePosixPath(base).suffix else "/") + suffix
         return url
 
     def link(self, label: str, target: str, *, wiki: bool = False) -> str:
@@ -114,21 +200,69 @@ class _Export:
             return _label(label) + " (" + quote(target, safe="/.:") + ")"
         return f"[{_label(label)}]({quote(target, safe='/:@#?&=+%~;,$!*-._')})"
 
-    def prose(self, text: str) -> str:
-        if self.pages:
-            text = _LINK.sub(lambda m: m[1] + self.target(m[2]), text)
-        return text
+    def prose(self, text: str, *, reference: bool = False) -> str:
+        """Replace just the destination. Preserve delimiters, labels and titles."""
+        if not self.pages:
+            return text
+        out = []
+        start = 0
+        scan = 0
+        marker = "]:" if reference else "]("
+        while (pos := text.find(marker, scan)) != -1:
+            scan = pos + len(marker)
+            if _escaped(text, pos):
+                continue
+            while scan < len(text) and text[scan] in " \t\n":
+                scan += 1
+            parsed = _parse_link_destination(text, scan)
+            if not parsed:
+                if reference:
+                    break
+                continue
+            url, end = parsed
+            angle = text[scan] == "<"
+            begin = scan + int(angle)
+            scan = end
+            if not reference:
+                if end == len(text):
+                    continue
+                if text[end] == ")":
+                    scan += 1
+                else:
+                    # Validate and skip the whole title, including link-like text.
+                    link = _parse_inline_link(text, pos + 1)
+                    if not link:
+                        continue
+                    scan = link[2]
+            if url:
+                target = self.target(url)
+                if target != url:
+                    # Use source spelling for the suffix, including escaped parens.
+                    raw = text[begin : end - int(angle)]
+                    out.extend((text[start:begin], _url_path(target)))
+                    start = begin + len(_url_path(raw))
+            if reference:
+                break
+        out.append(text[start:])
+        return "".join(out)
+
+    def glossary_term(self, original: str, label: str) -> str | None:
+        """An annotated term needs a trusted definition from the same document."""
+        return self.resolutions.get(original)
 
     def inline(self, source: str) -> str:
         """Match equal-length code delimiters before converting surrounding prose."""
         runs = list(_RUN.finditer(source))
-        spans: dict[int, re.Match[str]] = {}
+        spans: dict[int, tuple[int, int]] = {}
         next_run: dict[int, int] = {}
-        for i in reversed(range(len(runs))):
-            width = len(runs[i][0])
+        for run in reversed(runs):
+            # Escapes affect only openers. Inside a span every tick is literal
+            # until a full, equal-length run closes it, even after a backslash.
+            begin = run.start() + int(_escaped(source, run.start()))
+            width = run.end() - begin
             if width in next_run:
-                spans[runs[i].start()] = runs[next_run[width]]
-            next_run[width] = i
+                spans[run.start()] = begin, next_run[width]
+            next_run[len(run[0])] = run.end()
         out = []
         start = 0
         # A link can contain a code label and a code span can contain a literal link.
@@ -148,14 +282,21 @@ class _Export:
                 continue
             if opening.start() not in spans:
                 continue
-            closing = spans[opening.start()]
-            prefix = source[start : opening.start()]
-            role = _ROLE.search(prefix) if len(opening[0]) == 1 else None
-            raw = source[opening.start() : closing.end()]
+            begin, end = spans[opening.start()]
+            prefix = source[start:begin]
+            role = _ROLE.search(prefix) if opening.end() - begin == 1 else None
+            raw = source[begin:end]
             if role:
                 out.append(self.prose(prefix[: role.start()]))
                 value = raw[1:-1]
-                if role[1] in {"ref", "doc"}:
+                term = (
+                    self.glossary_term(role[0] + raw, value)
+                    if role[1] in {"gterm", "term"}
+                    else None
+                )
+                if term is not None:
+                    out.append(term)
+                elif role[1] in {"ref", "doc"}:
                     label, sep, dest = value.rstrip(">").rpartition("<")
                     target = dest if sep else value
                     if role[1] == "ref" and not target.startswith(("#", "/")):
@@ -168,7 +309,7 @@ class _Export:
                     out.append("\\" + role[0] + raw)
             else:
                 out.extend((self.prose(prefix), raw))
-            start = closing.end()
+            start = end
         out.append(self.prose(source[start:]))
         return "".join(out)
 
@@ -257,29 +398,64 @@ class _Export:
         from patitas.frontmatter import parse_frontmatter
 
         title = ""
+        fields = ""
         offset = 0
         if source.startswith("---\n"):
             metadata, _ = parse_frontmatter(source)
             end = re.search("^---[ \t]*$", source[4:], re.M)
             if isinstance(metadata, dict) and metadata and end:
-                title = str(metadata.get("title") or "")
+                from patitas._export_frontmatter import render_fields
+
+                raw_title = metadata.get("title")
+                if isinstance(raw_title, (str, int, float)):
+                    title = str(raw_title).replace("\n", " ")
                 source = source[4 + end.end() :].removeprefix("\n")
-                offset = end.string[: end.end()].count("\n") + 2
+                header = end.string[: end.start()]
+                offset = header.count("\n") + 2
+                fields = render_fields(self, metadata, header, empty=not source.strip())
         lines = source.split("\n")
         types: dict[int, dict[T, str]] = {}
         # A multi-line token can report the final line. Use source offsets
         # for the start, also after multi-line link reference definitions.
         starts = [0, *(m.end() for m in re.finditer("\n", source))]
         fence = None
-        for token in Lexer(source).tokenize():
+        quotes = _quoted_fences(lines)
+        lexer_source = source
+        if quotes:
+            # Quoted fences are container-owned. Keep offsets stable but hide
+            # their bodies so a list-like example cannot change lexer mode.
+            masked = lines.copy()
+            for opening, (end, _) in quotes.items():
+                for j in range(opening + 1, end):
+                    masked[j] = ">".ljust(len(lines[j]))
+            lexer_source = "\n".join(masked)
+        quoted_until = 0
+        for token in Lexer(lexer_source).tokenize():
             if token.type == T.EOF:
                 continue
             row = bisect_right(starts, token.location.offset) - 1
+            if row < quoted_until:
+                continue
             if token.type == T.FENCED_CODE_START:
+                # Inside quotes the lexer leaves both boundaries as START
+                # tokens and delegates collecting the body to its consumer.
+                if row in quotes and T.BLOCK_QUOTE_MARKER in types.get(row, {}):
+                    quoted_until, closed = quotes[row]
+                    for j in range(row, quoted_until):
+                        types[j] = {T.FENCED_CODE_CONTENT: ""}
+                    if not closed:
+                        self.line = row + offset + 1
+                        self.warn("unclosed code fence in block quote, kept the source verbatim")
+                    continue
                 fence = row
             elif token.type == T.FENCED_CODE_END:
                 fence = None
-            if token.type == T.HTML_BLOCK:
+            if token.type == T.LINK_REFERENCE_DEF:
+                # Keep the full source slice, including a title or destination
+                # on a continuation line, rather than rebuilding token fields.
+                definition = source[starts[row] : token.location.end_offset]
+                types.setdefault(row, {})[token.type] = definition
+            elif token.type == T.HTML_BLOCK:
                 for j in range(row, row + token.value.rstrip("\n").count("\n") + 1):
                     types[j] = {T.HTML_BLOCK: ""}
             else:
@@ -302,6 +478,10 @@ class _Export:
                         self._section(next(x for x in m.groups() if x is not None), "") + "\n\n"
                     )
                 node.parts.append(line)
+            elif T.LINK_REFERENCE_DEF in tokens:
+                definition = tokens[T.LINK_REFERENCE_DEF]
+                node.parts.append(self.prose(definition, reference=True))
+                i += definition.removesuffix("\n").count("\n")
             elif _LITERAL.intersection(tokens):
                 node.parts.append(line)
             elif T.PARAGRAPH_LINE in tokens and (legacy := _LEGACY.fullmatch(line.strip())):
@@ -369,5 +549,11 @@ class _Export:
             title
             and output.lstrip().split("\n", 1)[0].strip().casefold() != ("# " + title).casefold()
         ):
-            output = "# " + title.replace("\n", " ") + "\n\n" + output
+            output = "# " + title + "\n\n" + output
+        if fields:
+            heading = ""
+            if output.startswith("# "):
+                first, _, output = output.partition("\n")
+                heading = first + "\n\n"
+            output = heading + fields + "\n\n" + output.lstrip("\n")
         return output

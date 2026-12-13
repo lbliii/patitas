@@ -1,0 +1,8 @@
+{
+  "include.md": {
+    ":::{include} old.md\n:::": "Outdated text."
+  },
+  "other.md": {
+    ":::{include} new.md\n:::": "Wrong page."
+  }
+}

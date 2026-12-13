@@ -9,11 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Git checkout helper for reviewing converted READMEs and internal guides
+  while preserving links to tracked examples, source trees and project files.
+- Offline checkout helper to generate and verify CommonMark snapshots for
+  related pages, child cards and glossaries from a local Furatena mount.
 - Experimental `python -m patitas.export` command for moving a document or source
   tree to CommonMark, with strict review and snapshots for generated content.
 
 ### Fixed
 
+- Portable export resolves documentation aliases and inline glossary snapshots.
+  The local helpers can stage Python API modules and recover empty related lists
+  from authored card links.
+- CommonMark export keeps structured changelogs, profiles, author bios and
+  button links. Directory exports resolve relative links written for published
+  page directories when there is one match and no file-relative target.
+- CommonMark export preserves examples in quoted fences and after escaped
+  backticks. Directory exports resolve query strings, angle-bracket links,
+  reference definitions and destinations with balanced parentheses.
 - Restored a clean `ty` gate with the current checker by typing pre-parsed inline
   tokens as `Inline` and using the current diagnostic code for the optional
   Rosettes import.
