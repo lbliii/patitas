@@ -48,7 +48,7 @@ typing, and free-threading instead.
 | Single-thread speed | Competitive, not the focus | Fast | Slower | Fastest |
 
 The percentages and pass counts above are tracked in the repo (see
-[GFM compliance tracking](https://github.com/lbliii/patitas/blob/main/docs/gfm-compliance.md))
+[GFM compliance tracking](https://github.com/lbliii/patitas/blob/main/docs/gfm-compliance.md?plain=0))
 rather than asserted as marketing claims.
 
 ## Python Version and Free-Threading
@@ -127,14 +127,14 @@ html = render(sanitize(doc, policy=web_safe))
 
 Patitas's lexer is also hand-written and runs in guaranteed O(n) with no regex
 backtracking, which removes a class of ReDoS risks that regex-driven parsers can
-carry. See [Security](https://github.com/lbliii/patitas/blob/main/docs/security.md).
+carry. See [Security](https://github.com/lbliii/patitas/blob/main/docs/security.md?plain=0).
 
 ## Migration Effort
 
 | From | Effort | Guide |
 |---|---|---|
-| markdown-it-py | Low for rendering; medium if you walk tokens (move to the typed AST) | [Migrate from markdown-it-py](https://github.com/lbliii/patitas/blob/main/docs/migrate-from-markdown-it.md) |
-| mistune | Low — `md(source)` is nearly identical | [Migrate from mistune](https://github.com/lbliii/patitas/blob/main/docs/migrate-from-mistune.md) |
+| markdown-it-py | Low for rendering; medium if you walk tokens (move to the typed AST) | [Migrate from markdown-it-py](https://github.com/lbliii/patitas/blob/main/docs/migrate-from-markdown-it.md?plain=0) |
+| mistune | Low — `md(source)` is nearly identical | [Migrate from mistune](https://github.com/lbliii/patitas/blob/main/docs/migrate-from-mistune.md?plain=0) |
 | Python-Markdown | Higher — different dialect and API; no compatibility layer is planned | — |
 
 ## When to Choose Which
@@ -151,7 +151,7 @@ carry. See [Security](https://github.com/lbliii/patitas/blob/main/docs/security.
 
 ## A Note on Honesty
 
-Patitas's [ROADMAP](https://github.com/lbliii/patitas/blob/main/ROADMAP.md)
+Patitas's [ROADMAP](https://github.com/lbliii/patitas/blob/main/ROADMAP.md?plain=0)
 explicitly lists what it will **not** do:
 
 - **Beating mistune on raw single-thread speed** — the FSM architecture has a

@@ -1,13 +1,18 @@
-"""Footnotes plugin for Patitas.
+r"""Footnotes plugin for Patitas.
 
 Adds support for footnote references and definitions.
 
 Usage:
-    >>> md = create_markdown(plugins=["footnotes"])
-    >>> md("Text with footnote[^1].\n\n[^1]: Footnote content.")
-    '<p>Text with footnote<sup><a href="#fn-1">1</a></sup>.</p>...'
+
+```pycon
+>>> md = create_markdown(plugins=["footnotes"])
+>>> md("Text with footnote[^1].\n\n[^1]: Footnote content.")
+'<p>Text with footnote<sup><a href="#fn-1">1</a></sup>.</p>...'
+```
 
 Syntax:
+
+```markdown
 Reference: [^identifier]
 Definition: [^identifier]: Content here
 
@@ -16,6 +21,7 @@ Multi-line definitions:
     First paragraph of footnote.
 
     Second paragraph with indent.
+```
 
 Features:
 - Numeric or named identifiers: [^1], [^note]

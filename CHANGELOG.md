@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Restore dotted release tag links, heading anchors, repository references and
+  feed discovery on the documentation site. Check rendered links before upload.
+
 - Keep explicit directives working with host registries that predate compact
   groups. Restore the HTML homepage, guide indexes and dated release notes
   on the Patitas documentation site.

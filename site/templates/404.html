@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "partials/empty-state.html" import empty_state %}
+{% block title %}Page Not Found - Patitas{% end %}
+{% block extra_head %}<meta name="robots" content="noindex, nofollow">{% end %}
+{% block content %}
+<div class="container">
+  {{ empty_state(
+    title="Page Not Found",
+    message="The page you're looking for doesn't exist or may have been moved.",
+    icon_name="compass",
+    code="404",
+    actions=[{'href': '/', 'label': 'Go Home', 'icon': 'house'}],
+    suggestions=[
+      {'href': '/docs/', 'name': 'Documentation'},
+      {'href': '/api/', 'name': 'API Reference'},
+      {'href': '/releases/', 'name': 'Releases'}
+    ],
+    show_search_hint=true
+  ) }}
+</div>
+{% end %}
