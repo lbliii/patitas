@@ -49,6 +49,22 @@ Subpackages such as `patitas.lexer`, `patitas.parser`, `patitas.parsing`,
 not the preferred compatibility boundary before 1.0. If an integration needs an internal
 module, open an issue so the missing public contract can be promoted intentionally.
 
+## Syntax profiles
+
+| Selection | Interpretation |
+| --- | --- |
+| `Markdown()` or `profile=None` | Backward-compatible heading anchors, built-in roles and directives |
+| `profile="commonmark"` | CommonMark 0.31.2, with literal directive markers and no automatic heading IDs |
+| `profile="patitas"` | [Compact cards, steps and tabs](../directives/compact), explicit directives, roles and optional plugins |
+
+The parser never guesses a profile. The strict profile rejects nonempty
+plugins, highlighting and supplied directive or role registries with
+`ValueError`. It also rejects incompatible extension nodes on render.
+The Patitas profile rejects unknown plugin names. Explicit registries replace
+its built-ins, even if empty. An empty plugin list leaves built-in handlers
+enabled outside strict mode. Both profiles preserve raw HTML. Sanitize
+untrusted content separately.
+
 ## High-Level API
 
 ### parse()
@@ -59,6 +75,9 @@ Parse Markdown source into a typed AST.
 def parse(
     source: str,
     *,
+    profile: str | None = None,
+    plugins: list[str] | None = None,
+    max_nesting_depth: int = 100,
     source_file: str | None = None,
     directive_registry: DirectiveRegistry | None = None,
     cache: ParseCache | None = None,
@@ -96,9 +115,11 @@ Render a Patitas AST to HTML.
 def render(
     doc: Document,
     *,
+    profile: str | None = None,
     source: str = "",
     highlight: bool = False,
     directive_registry: DirectiveRegistry | None = None,
+    role_registry: RoleRegistry | None = None,
 ) -> str
 ```
 
@@ -115,8 +136,8 @@ def render(
 ```python
 from patitas import parse, render
 
-doc = parse("# Hello")
-html = render(doc, source="# Hello")
+doc = parse("# Hello", profile="commonmark")
+html = render(doc, source="# Hello", profile="commonmark")
 print(html)  # <h1>Hello</h1>
 ```
 
@@ -303,9 +324,12 @@ class Markdown:
     def __init__(
         self,
         *,
+        profile: str | None = None,
         highlight: bool = False,
         plugins: list[str] | None = None,
         directive_registry: DirectiveRegistry | None = None,
+        role_registry: RoleRegistry | None = None,
+        max_nesting_depth: int = 100,
     ) -> None: ...
 
     def __call__(self, source: str) -> str: ...
@@ -321,12 +345,32 @@ from patitas import Markdown
 
 md = Markdown()
 html = md("# Hello **World**")
-print(html)  # <h1>Hello <strong>World</strong></h1>
+print(html)  # <h1 id="hello-world">Hello <strong>World</strong></h1>
 
 # With plugins
 md = Markdown(plugins=["table", "math", "strikethrough"])
 html = md("| a | b |\n|---|---|\n| 1 | 2 |")
 ```
+
+### Edit a document
+
+Use the same instance for both parses. The old range is half-open. The last
+argument gives the replacement length in characters.
+
+```python
+from patitas import Markdown
+
+md = Markdown(profile="patitas", plugins=["strikethrough"])
+old = md.parse("~~old~~")
+edited = md.parse_incremental("~~new~~", old, 2, 5, 3)
+assert md.render(edited, source="~~new~~") == "<p><del>new</del></p>\n"
+```
+
+The standalone `parse_incremental` inherits profile and plugins from a live
+tree unless overridden. Passing an explicit profile starts with its default
+plugins. Pass custom directive registries again or use the instance method.
+JSON stores syntax nodes only. After restoring a tree, choose the profile
+and plugins explicitly. Unknown or changed settings force a full parse.
 
 ## Parse Cache
 
@@ -359,7 +403,9 @@ doc2 = parse("# Hello", cache=cache)
 ### hash_content() / hash_config()
 
 Compute cache keys. `hash_content(source)` returns SHA256 of source. `hash_config(config)`
-returns config hash, or `""` when `text_transformer` is set (cache bypassed).
+includes the syntax version, profile, parser options and registry behavior.
+Custom handlers and text transformers without a stable identity bypass reuse
+and return `""`. The parser also separates source files to retain correct locations.
 
 See [Performance](/docs/about/performance/) for optimization details and
 [Serialization](/docs/extending/serialization/) for persistence patterns.

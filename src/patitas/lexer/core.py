@@ -13,6 +13,7 @@ All state is instance-local; no shared mutable state.
 
 from collections.abc import Callable, Iterator
 
+from patitas.config import get_parse_config
 from patitas.lexer.classifiers import (
     DirectiveClassifierMixin,
     FenceClassifierMixin,
@@ -78,6 +79,7 @@ class Lexer(
 
     __slots__ = (
         "_col",
+        "_config",
         "_consumed_newline",
         # Directive state
         "_directive_stack",  # Stack of (colon_count, name) for nested directives
@@ -117,6 +119,7 @@ class Lexer(
             text_transformer: Optional callback to transform plain text lines
         """
         self._source = source
+        self._config = get_parse_config()
         self._source_len = len(source)  # Cache length
         self._pos = 0
         self._lineno = 1

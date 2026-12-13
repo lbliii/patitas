@@ -1,0 +1,61 @@
+{
+  "repo": "furatena",
+  "revision": "b8b57700db75af6d6b664d9230e868503e3914b9",
+  "path": "content/furatena/docs/_index.md",
+  "start": 41,
+  "end": 75,
+  "old": ":::{cards}\n:columns: 2\n:gap: medium\n\n:::{card} Adopt\n:icon: book-open\n:link: /docs/get-started/\nInstall Furatena, edit your first page, and choose a starter path.\n:::{/card}\n\n:::{card} Author\n:icon: pencil\n:link: /docs/authoring/\nWrite technical content, compose collections, and apply the existing theme system.\n:::{/card}\n\n:::{card} Publish\n:icon: rocket\n:link: /docs/operations/\nFreeze, export, validate, and deploy browser and machine-readable artifacts.\n:::{/card}\n\n:::{card} Operate\n:icon: check-circle\n:link: /docs/operations/serve-and-author/\nRun local authoring, CI quality gates, telemetry, and recovery.\n:::{/card}\n\n:::{card} Integrate\n:icon: code\n:link: /docs/operations/consume-agent-outputs/\nUse agent artifacts, retrieval, MCP, catalog contracts, and platform reference.\n:::{/card}\n\n:::{/cards}",
+  "id": "routes",
+  "title": "Furatena · Paths through the docs",
+  "verdict": "Try first",
+  "focus": "One sentence per body. Richer bodies stay explicit.",
+  "new": ":::{cards}\n:columns: 2\n:gap: medium\n\n- [Adopt](/docs/get-started/) {icon=book-open}\n  Install Furatena, edit your first page, and choose a starter path.\n\n- [Author](/docs/authoring/) {icon=pencil}\n  Write technical content, compose collections, and apply the existing theme system.\n\n- [Publish](/docs/operations/) {icon=rocket}\n  Freeze, export, validate, and deploy browser and machine-readable artifacts.\n\n- [Operate](/docs/operations/serve-and-author/) {icon=check-circle}\n  Run local authoring, CI quality gates, telemetry, and recovery.\n\n- [Integrate](/docs/operations/consume-agent-outputs/) {icon=code}\n  Use agent artifacts, retrieval, MCP, catalog contracts, and platform reference.\n:::",
+  "portable": "- [Adopt](/docs/get-started/)\n  Install Furatena, edit your first page, and choose a starter path.\n\n- [Author](/docs/authoring/)\n  Write technical content, compose collections, and apply the existing theme system.\n\n- [Publish](/docs/operations/)\n  Freeze, export, validate, and deploy browser and machine-readable artifacts.\n\n- [Operate](/docs/operations/serve-and-author/)\n  Run local authoring, CI quality gates, telemetry, and recovery.\n\n- [Integrate](/docs/operations/consume-agent-outputs/)\n  Use agent artifacts, retrieval, MCP, catalog contracts, and platform reference.",
+  "meaning": {
+    "columns": 2,
+    "gap": "medium",
+    "cards": [
+      {
+        "label": "Adopt",
+        "href": "/docs/get-started/",
+        "icon": "book-open",
+        "badge": null,
+        "description": "Install Furatena, edit your first page, and choose a starter path."
+      },
+      {
+        "label": "Author",
+        "href": "/docs/authoring/",
+        "icon": "pencil",
+        "badge": null,
+        "description": "Write technical content, compose collections, and apply the existing theme system."
+      },
+      {
+        "label": "Publish",
+        "href": "/docs/operations/",
+        "icon": "rocket",
+        "badge": null,
+        "description": "Freeze, export, validate, and deploy browser and machine-readable artifacts."
+      },
+      {
+        "label": "Operate",
+        "href": "/docs/operations/serve-and-author/",
+        "icon": "check-circle",
+        "badge": null,
+        "description": "Run local authoring, CI quality gates, telemetry, and recovery."
+      },
+      {
+        "label": "Integrate",
+        "href": "/docs/operations/consume-agent-outputs/",
+        "icon": "code",
+        "badge": null,
+        "description": "Use agent artifacts, retrieval, MCP, catalog contracts, and platform reference."
+      }
+    ]
+  },
+  "edit": {
+    "old": ":::{cards}\n:columns: 2\n:gap: medium\n\n:::{card} Adopt\n:icon: book-open\n:link: /docs/get-started/\nInstall Furatena, edit your first page, and choose a starter path.\n:::{/card}\n\n:::{card} Author\n:icon: pencil\n:link: /docs/authoring/\nWrite technical content, compose collections, and apply the existing theme system.\n:::{/card}\n\n:::{card} Publish\n:icon: book-open\n:link: /docs/operations/\nFreeze, export, validate, and deploy browser and machine-readable artifacts.\n:::{/card}\n\n:::{card} Operate\n:icon: check-circle\n:link: /docs/operations/serve-and-author/\nRun local authoring, CI quality gates, telemetry, and recovery.\n:::{/card}\n\n:::{card} Integrate\n:icon: code\n:link: /docs/operations/consume-agent-outputs/\nUse agent artifacts, retrieval, MCP, catalog contracts, and platform reference.\n:::{/card}\n\n:::{/cards}",
+    "new": ":::{cards}\n:columns: 2\n:gap: medium\n\n- [Adopt](/docs/get-started/) {icon=book-open}\n  Install Furatena, edit your first page, and choose a starter path.\n\n- [Author](/docs/authoring/) {icon=pencil}\n  Write technical content, compose collections, and apply the existing theme system.\n\n- [Publish](/docs/operations/) {icon=book-open}\n  Freeze, export, validate, and deploy browser and machine-readable artifacts.\n\n- [Operate](/docs/operations/serve-and-author/) {icon=check-circle}\n  Run local authoring, CI quality gates, telemetry, and recovery.\n\n- [Integrate](/docs/operations/consume-agent-outputs/) {icon=code}\n  Use agent artifacts, retrieval, MCP, catalog contracts, and platform reference.\n:::",
+    "answer": "Publish has a different icon. Its destination and portable text are unchanged."
+  },
+  "source": "furatena/content/furatena/docs/_index.md L41–75"
+}

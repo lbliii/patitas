@@ -8,6 +8,7 @@ from heapq import merge
 from pathlib import PurePosixPath
 from urllib.parse import quote, unquote
 
+from patitas.directives.builtins.cards import InvalidOptions, card_header
 from patitas.lexer import Lexer
 from patitas.parsing.inline.links import _parse_inline_link, _parse_link_destination
 from patitas.sanitize import _scheme_allowed
@@ -34,7 +35,6 @@ _STYLE = frozenset({"icon", "columns", "gap", "class", "sync", "open", "collapse
 _LITERAL = frozenset({T.FENCED_CODE_CONTENT, T.FENCED_CODE_END, T.INDENTED_CODE, T.HTML_BLOCK})
 _WIKI = re.compile(r"(?<![!\\\[])\[\[([^\[\]\s|]+)(?:\|([^\[\]]+))?\]\](?!\]|:[ \t])")
 _LEGACY = re.compile(r":::(note|tip|warning|danger|important)\[([^\n]+)\]")
-_CARD_ATTRS = re.compile(r"^(- \[[^\n]+\]\([^\n)]+\)) \{((?:(?:icon|badge)=[\w-]+ ?)+)\}$")
 _RUN = re.compile(r"`+")
 _QUOTE_PREFIX = re.compile(r"(?: {0,3}> ?)+")
 _ROLE = re.compile(r"\{([a-zA-Z][\w:-]*)\}$")
@@ -107,6 +107,11 @@ def _literal(source: str) -> str:
     return f"{fence}text\n{source}\n{fence}"
 
 
+def _badge(text: str) -> str:
+    """A badge is plain text in both forms."""
+    return " (" + re.sub(r"([\\`*_\[\]<>~&])", r"\\\1", text) + ")" if text else ""
+
+
 def _label(text: str) -> str:
     return text.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
 
@@ -119,6 +124,7 @@ class _Block:
     options: dict[str, str] = field(default_factory=dict)
     parts: list[str] = field(default_factory=list)
     steps: int = 0
+    rank: int = 0
 
 
 @dataclass
@@ -360,13 +366,14 @@ class _Export:
                 if options.get("link")
                 else self.inline(title)
             )
-            if options.get("badge"):
-                heading += " (" + options["badge"] + ")"
+            heading += _badge(options.get("badge", ""))
             description = self.inline(options.get("description", ""))
+            if not body:
+                return "- " + heading + ("\n  " + description if description else "")
+            if not description and options.get("link") and "\n" not in body and body[0].isalpha():
+                return "- " + heading + "\n  " + body
             if description:
                 heading += " — " + description
-            if not body:
-                return "- " + heading
             return heading + "\n\n" + body
         if name in {
             "step",
@@ -505,14 +512,55 @@ class _Export:
                 if len(stack) > 100:
                     raise ValueError(f"line {self.line}: nesting limit exceeded")
                 stack.append(_Block(legacy[1], legacy[2], i))
-            elif node.name == "cards" and (card := _CARD_ATTRS.fullmatch(lines[i])):
-                attrs = dict(part.split("=", 1) for part in card[2].split())
-                badge = " (" + attrs["badge"] + ")" if "badge" in attrs else ""
-                node.parts.append(self.inline(card[1]) + badge + "\n")
+            elif (
+                node.name == "cards"
+                and T.LIST_ITEM_MARKER in tokens
+                and lines[i].startswith(("- ", "* ", "+ "))
+            ):
+                try:
+                    header, attrs = card_header(lines[i])
+                except InvalidOptions as exc:
+                    self.warn(f"cards at column {exc.column}: {exc}")
+                    node.parts.append(_literal(lines[i]) + "\n")
+                else:
+                    node.parts.append(self.inline(header) + _badge(attrs.get("badge", "")) + "\n")
+                    if description := attrs.get("description"):
+                        node.parts.append("  " + self.inline(description) + "\n")
+            elif (
+                node.name in {"steps", "tabs", "tab-set"}
+                and set(tokens) == {T.ATX_HEADING}
+                and line.startswith("#")
+            ):
+                value = tokens[T.ATX_HEADING]
+                rank = len(value) - len(value.lstrip("#"))
+                if not node.rank:
+                    if any(p.strip() for p in node.parts):
+                        self.warn(f"{node.name}: expected a heading before the first body")
+                    node.rank = rank
+                if rank != node.rank:
+                    if rank < node.rank:
+                        self.warn(f"{node.name}: shallower heading inside group")
+                    node.parts.append(self.inline(line))
+                else:
+                    label = value[rank:].strip()
+                    if not label or "{#" in label or "](" in label:
+                        self.warn(f"{node.name}: invalid or ambiguous group label")
+                    if node.name == "steps":
+                        node.steps += 1
+                        label = f"Step {node.steps} — {label}"
+                    if node.parts and node.parts[-1].strip():
+                        node.parts.append("\n")
+                    node.parts.append(self._section(label, "") + "\n")
+                    if i + 1 < len(lines) and lines[i + 1].strip():
+                        node.parts.append("\n")
             elif T.DIRECTIVE_OPEN in tokens:
                 if len(stack) > 100:
                     raise ValueError(f"line {self.line}: nesting limit exceeded")
                 child = _Block(tokens[T.DIRECTIVE_NAME], tokens.get(T.DIRECTIVE_TITLE, ""), i)
+                if node.rank and child.name in (
+                    ("step",) if node.name == "steps" else ("tab", "tab-item")
+                ):
+                    self.warn(f"{node.name}: mixed headings and explicit children")
                 stack.append(child)
                 while i + 1 < len(lines) and T.DIRECTIVE_OPTION in types.get(i + 1, {}):
                     i += 1

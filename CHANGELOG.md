@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   while preserving links to tracked examples, source trees and project files.
 - Offline checkout helper to generate and verify CommonMark snapshots for
   related pages, child cards and glossaries from a local Furatena mount.
+- Custom directive registries can opt into compact groups and restore typed
+  options from JSON. Card descriptions stay distinct from Markdown bodies.
+  Plain text separates cards and includes their titles and descriptions.
+- Choose `profile="commonmark"` for strict syntax or `profile="patitas"` for
+  documentation syntax. Omitted profiles retain the existing defaults.
+- In the Patitas profile, write cards as linked bullets and split steps or tabs
+  with peer headings. Preserve explicit children, nested warnings and titled code tabs.
+- Keep quoted card badges and URL query strings with fragments in CommonMark export.
+- Use `Markdown.parse_incremental` to edit a document with its configured parser.
 - Experimental `python -m patitas.export` command for moving a document or source
   tree to CommonMark, with strict review and snapshots for generated content.
 
@@ -31,6 +40,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CommonMark export preserves examples in quoted fences and after escaped
   backticks. Directory exports resolve query strings, angle-bracket links,
   reference definitions and destinations with balanced parentheses.
+- Concurrent first renders wait for syntax highlighting to become available
+  instead of intermittently exporting plain code blocks.
+- Retain the first nested list marker after a blank line in a list item.
+- Keep plugins and depth limits during incremental edits and full fallback.
+  Separate caches by syntax profile and source path, and restore outer parse
+  settings after nested calls.
+- Recover built-in directive options when reading saved JSON documents.
 - Restored a clean `ty` gate with the current checker by typing pre-parsed inline
   tokens as `Inline` and using the current diagnostic code for the optional
   Rosettes import.

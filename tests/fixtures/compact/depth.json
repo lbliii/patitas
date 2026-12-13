@@ -1,0 +1,25 @@
+{
+  "repo": "Constructed",
+  "path": "Heading depth and literal delimiters",
+  "derived": true,
+  "old": "::::{tabs}\n:::{tab} Install\n#### Before running\n\n```sh\n### This is a comment\nrun setup\n```\n:::{/tab}\n:::{tab} Check\nInspect the output.\n:::{/tab}\n::::{/tabs}",
+  "id": "depth",
+  "title": "Boundary · Headings and code",
+  "verdict": "Test the boundary",
+  "focus": "Only the two level-three headings start tabs. The subheading and code remain in Install.",
+  "new": "::::{tabs}\n### Install\n\n#### Before running\n\n```sh\n### This is a comment\nrun setup\n```\n\n### Check\n\nInspect the output.\n::::{/tabs}",
+  "portable": "**Install**\n\n#### Before running\n\n```sh\n### This is a comment\nrun setup\n```\n\n**Check**\n\nInspect the output.",
+  "meaning": {
+    "tabs": [
+      [
+        "Install",
+        "#### Before running\n\n```sh\n### This is a comment\nrun setup\n```"
+      ],
+      [
+        "Check",
+        "Inspect the output."
+      ]
+    ]
+  },
+  "source": "Constructed · Heading depth and literal delimiters"
+}

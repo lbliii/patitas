@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote as url_quote
 
+from patitas.config import _validate_profile
 from patitas.nodes import (
     Block,
     BlockQuote,
@@ -42,6 +43,7 @@ from patitas.nodes import (
     ListItem,
     Math,
     MathBlock,
+    Node,
     Paragraph,
     Role,
     SoftBreak,
@@ -55,6 +57,7 @@ from patitas.nodes import (
 from patitas.stringbuilder import StringBuilder
 from patitas.text import extract_text
 from patitas.utils.text import slugify as default_slugify
+from patitas.visitor import BaseVisitor
 
 if TYPE_CHECKING:
     from patitas.directives.registry import DirectiveRegistry
@@ -133,6 +136,24 @@ class RenderContext:
 _render_context: ContextVar[RenderContext | None] = ContextVar("_render_context", default=None)
 
 
+class _CommonMarkValidator(BaseVisitor[None]):
+    """Reject extended trees even when the incompatible node is deeply nested."""
+
+    def visit_default(self, node: Node) -> None:
+        if (
+            isinstance(
+                node,
+                (Directive, Role, Table, MathBlock, FootnoteDef, FootnoteRef, Strikethrough, Math),
+            )
+            or (isinstance(node, Heading) and node.explicit_id is not None)
+            or (isinstance(node, ListItem) and node.checked is not None)
+        ):
+            raise ValueError(
+                f"{type(node).__name__} extension is incompatible with profile='commonmark'. "
+                "Reparse the original source or export it to CommonMark."
+            )
+
+
 class HtmlRenderer:
     """Render AST to HTML using StringBuilder pattern.
 
@@ -156,6 +177,7 @@ class HtmlRenderer:
     __slots__ = (
         "_directive_registry",
         "_highlight",
+        "_profile",
         "_role_registry",
         "_slugify",
         "_source",
@@ -166,6 +188,7 @@ class HtmlRenderer:
         self,
         source: str = "",
         *,
+        profile: str | None = None,
         highlight: bool = False,
         directive_registry: DirectiveRegistry | None = None,
         role_registry: RoleRegistry | None = None,
@@ -182,6 +205,15 @@ class HtmlRenderer:
             text_transformer: Optional callback to transform plain text nodes
             slugify: Optional custom slugify function for heading IDs
         """
+        _validate_profile(
+            profile,
+            highlight=highlight,
+            directive_registry=directive_registry is not None,
+            role_registry=role_registry is not None,
+            text_transformer=text_transformer is not None,
+            slugify=slugify is not None,
+        )
+        self._profile = profile
         self._source = source
         self._highlight = highlight
         self._directive_registry = directive_registry
@@ -202,6 +234,8 @@ class HtmlRenderer:
             Creates independent RenderContext per call.
             Safe for concurrent execution from multiple threads.
         """
+        if self._profile == "commonmark":
+            _CommonMarkValidator().visit(node)
         # Create fresh context for this render (thread-safe)
         ctx = RenderContext()
 
@@ -280,6 +314,12 @@ class HtmlRenderer:
 
     def _render_heading(self, heading: Heading, sb: StringBuilder, ctx: RenderContext) -> None:
         """Render heading with ID for anchoring."""
+        if self._profile == "commonmark":
+            sb.append(f"<h{heading.level}>")
+            self._render_inlines(heading.children, sb, ctx)
+            sb.append(f"</h{heading.level}>\n")
+            return
+
         # Extract plain text for slug
         text = extract_text(heading, source=self._source)
 
@@ -489,12 +529,22 @@ class HtmlRenderer:
         """
         if self._directive_registry:
             handler = self._directive_registry.get(directive.name)
-            if handler:
+            if handler and not (
+                self._profile == "patitas"
+                and directive.raw_content is not None
+                and not getattr(handler, "preserves_raw_content", False)
+            ):
                 child_sb = StringBuilder()
                 for child in directive.children:
                     self._render_block(child, child_sb, ctx)
                 handler.render(directive, child_sb.build(), sb)
                 return
+
+        if self._profile == "patitas" and directive.raw_content is not None:
+            sb.append("<pre><code>").append(html_escape(directive.raw_content)).append(
+                "</code></pre>\n"
+            )
+            return
 
         # Default: render unknown directives as a generic container.
         title_html = html_escape(directive.title) if directive.title else ""
@@ -586,6 +636,10 @@ class HtmlRenderer:
             except Exception:
                 # Log role rendering errors for debugging
                 logger.debug("Role handler %r failed", role.name, exc_info=True)
+
+        if self._profile == "patitas":
+            sb.append(html_escape(f"{{{role.name}}}`{role.content}`"))
+            return
 
         # Default: render as span
         sb.append(f'<span class="role role-{html_escape(role.name)}">')

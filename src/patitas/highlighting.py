@@ -24,6 +24,7 @@ Usage:
 """
 
 from collections.abc import Callable
+from threading import Lock
 from typing import Protocol, runtime_checkable
 
 
@@ -89,6 +90,7 @@ SimpleHighlighter = Callable[[str, str], str]
 # Global highlighter
 _highlighter: Highlighter | SimpleHighlighter | None = None
 _tried_rosettes: bool = False
+_publication_lock = Lock()
 
 
 def set_highlighter(highlighter: Highlighter | SimpleHighlighter | None) -> None:
@@ -100,7 +102,8 @@ def set_highlighter(highlighter: Highlighter | SimpleHighlighter | None) -> None
             Pass None to clear the highlighter.
     """
     global _highlighter
-    _highlighter = highlighter
+    with _publication_lock:
+        _highlighter = highlighter
 
 
 def _try_import_rosettes() -> bool:
@@ -110,8 +113,8 @@ def _try_import_rosettes() -> bool:
     if _tried_rosettes:
         return _highlighter is not None
 
-    _tried_rosettes = True
-
+    # Imports already serialize module initialization. Do not publish the
+    # attempted flag until the result is available to other render threads.
     try:
         import rosettes  # ty: ignore[import-not-found]
 
@@ -144,10 +147,16 @@ def _try_import_rosettes() -> bool:
                 except Exception:
                     return False
 
-        _highlighter = RosettesHighlighter()
-        return True
     except ImportError:
-        return False
+        candidate = None
+    else:
+        candidate = RosettesHighlighter()
+
+    with _publication_lock:
+        if not _tried_rosettes and _highlighter is None:
+            _highlighter = candidate
+            _tried_rosettes = True
+        return _highlighter is not None
 
 
 def highlight(
@@ -171,19 +180,11 @@ def highlight(
     Returns:
         HTML markup (highlighted if available, plain otherwise)
     """
-    # Try Rosettes if no highlighter is set
-    if _highlighter is None:
-        _try_import_rosettes()
-
-    if _highlighter is not None:
-        # Check if it's the full protocol or a simple callable
-        if isinstance(_highlighter, Highlighter):
-            return _highlighter.highlight(
-                code, language, hl_lines=hl_lines, show_linenos=show_linenos
-            )
-        elif callable(_highlighter):
-            # Simple callable - just pass code and language
-            return _highlighter(code, language)
+    highlighter = get_highlighter()
+    if isinstance(highlighter, Highlighter):
+        return highlighter.highlight(code, language, hl_lines=hl_lines, show_linenos=show_linenos)
+    if callable(highlighter):
+        return highlighter(code, language)
 
     # Fallback: plain code block with language class
     from html import escape

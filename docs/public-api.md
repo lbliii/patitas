@@ -22,6 +22,40 @@ Import these from the top level, e.g. `from patitas import Markdown, parse`.
 - `parse_notebook` — parse a Jupyter notebook into a `Document`.
 - `Markdown` — high-level parse + render processor.
 
+### Profiles and editor state
+
+Omit `profile` for backwards compatibility. Choose `"commonmark"` or
+`"patitas"` at construction or pass the same selection to `parse` and
+`render`. A different renderer cannot restore source consumed by extensions.
+Keep the original Markdown when switching profiles.
+
+In the Patitas profile, linked bullets inside `cards` become `card` directives.
+Direct peer headings inside `steps` and `tabs` become `step` and `tab-item`
+directives. Their locations identify the source bullet or heading. Deeper
+headings stay in the body. The registry supplied by an application replaces
+these defaults. Opt in on a custom registry with
+`builder.build(compact_groups=("cards", "tabs", "tab-set", "steps"))`. Register
+the group and its parsed child handler (`card`, `tab-item` or `step`) first.
+A selected group accepts compact children even with the compatibility parser.
+The registered handler receives typed options, parsed blocks, the source
+location and the heading label with inline Markdown. Malformed shorthand
+raises `DirectiveContractError` before the parent validates its children.
+Use `from_json(payload, directive_registry=registry)` or the equivalent
+`from_dict` keyword to recover those option types from trusted stored trees.
+See [compact syntax](../site/content/docs/directives/compact.md).
+
+For a live Patitas-profile tree, `render_llm` keeps group boundaries, labels,
+card links and badge text. Loading JSON does not restore the profile. Reparse
+the source with the configured instance before generating profile-aware text.
+
+Use `md.parse_incremental(new_source, previous, edit_start, edit_end, new_length)`
+for editors. The offsets are Python string indices in the old source and the
+replacement length is in characters. Both the region and the fallback parse
+use the same settings. In-memory documents retain private immutable syntax
+settings for the standalone helper. The public JSON shape and structural
+equality exclude these settings. Deserialized trees require a full parse on
+the next edit. Select the desired profile explicitly when loading saved data.
+
 ### Parse cache
 
 - `ParseCache`, `DictParseCache`, `hash_config`, `hash_content`

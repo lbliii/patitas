@@ -18,7 +18,7 @@ html = md.render(source)
 
 # After (patitas)
 from patitas import Markdown
-md = Markdown()
+md = Markdown(profile="commonmark")
 html = md(source)
 ```
 
@@ -29,8 +29,8 @@ direct analogue of `md.render(source)`.
 
 | markdown-it-py | Patitas | Notes |
 |---|---|---|
-| `MarkdownIt()` | `Markdown()` | Both default to CommonMark. |
-| `MarkdownIt("commonmark")` | `Markdown()` | Patitas is CommonMark by default; there is no preset to choose. |
+| `MarkdownIt()` | `Markdown(profile="commonmark")` | Select strict syntax explicitly. |
+| `MarkdownIt("commonmark")` | `Markdown(profile="commonmark")` | No generated heading IDs or documentation roles. |
 | `MarkdownIt("gfm-like")` | `Markdown(plugins=["all"])` | Enable GFM-style features explicitly (see [Plugins](#plugins)). |
 | `md.render(source)` | `md(source)` or `md.render(doc)` | `md(source)` parses and renders; `md.render(...)` takes a parsed `Document`. |
 | `md.parse(source)` -> `list[Token]` | `md.parse(source)` -> `Document` | markdown-it-py returns a flat token stream; Patitas returns a typed AST tree. |
@@ -47,7 +47,7 @@ mutates a single instance in place.
 
 Patitas keeps GFM-style syntax **opt-in** through the `plugins=[...]` argument,
 and a `Markdown` instance is configured once and then immutable. Plain
-`Markdown()` is pure CommonMark. Use `Markdown(plugins=["all"])` to enable every
+`Markdown()` preserves generated IDs, roles and directives. Use `Markdown(plugins=["all"])` to enable every
 built-in plugin at once.
 
 Available plugin names: `table`, `strikethrough`, `task_lists`, `footnotes`,
@@ -250,7 +250,7 @@ python benchmarks/benchmark_vs_mistune.py
 | **Typed AST** | Typed, immutable dataclass tree vs a flat `Token` stream. |
 | **Security** | Hand-written O(n) lexer; no regex backtracking (ReDoS-safe). |
 | **Free-threading** | Native Python 3.14t support; one instance reused across threads. |
-| **Incremental** | `parse_incremental` re-parses only what changed for editor workflows. |
+| **Incremental** | `Markdown.parse_incremental` keeps plugin settings across edits and can reuse unaffected blocks. |
 | **MyST syntax** | Directives and roles supported natively without extra plugin packages. |
 
 ## Common Issues

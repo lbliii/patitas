@@ -23,7 +23,6 @@ from patitas.utils.hashing import hash_str
 
 if TYPE_CHECKING:
     from patitas.config import ParseConfig
-    from patitas.directives.registry import DirectiveRegistry
     from patitas.nodes import Document
 
 
@@ -79,8 +78,8 @@ def hash_content(source: str) -> str:
 def hash_config(config: ParseConfig) -> str:
     """Compute hash of ParseConfig for cache key.
 
-    When text_transformer is set, returns empty string to disable caching
-    (transformer affects output in non-hashable way).
+    Return an empty string for custom handlers or text transformers whose
+    behavior cannot be assigned a stable cache key.
 
     Args:
         config: ParseConfig to hash
@@ -90,7 +89,20 @@ def hash_config(config: ParseConfig) -> str:
     """
     if config.text_transformer is not None:
         return ""
+    registry = config.directive_registry
+    if registry is not None:
+        from patitas.directives.registry import _registry_for_profile
+
+        default = _registry_for_profile(config.profile)
+        # Ignore opaque custom handlers. Two can share a name but parse different trees.
+        if registry is not default and (
+            registry.names != default.names
+            or any(type(registry.get(n)) is not type(default.get(n)) for n in registry.names)
+        ):
+            return ""
     parts = (
+        "syntax-v2",
+        config.profile or "default",
         str(config.tables_enabled),
         str(config.strikethrough_enabled),
         str(config.task_lists_enabled),
@@ -101,31 +113,9 @@ def hash_config(config: ParseConfig) -> str:
         # max_nesting_depth changes parse behavior (deeper nesting raises
         # ParseError), so configs differing only in depth must not collide.
         str(config.max_nesting_depth),
-        # Hash the registry by its registered directive names (semantic key)
-        # rather than id(): id() is non-deterministic across processes and
-        # gives distinct keys to semantically identical registries. None ->
-        # "" keeps the no-registry case stable.
-        _registry_key(config.directive_registry),
+        "builtins" if registry is not None else "bare",
     )
     return hash_str("|".join(parts))
-
-
-def _registry_key(registry: DirectiveRegistry | None) -> str:
-    """Build a deterministic key from a directive registry's contents.
-
-    Uses the sorted set of registered directive names so that two
-    semantically identical registries produce the same cache key, regardless
-    of construction order or object identity.
-
-    Args:
-        registry: Directive registry to key, or None.
-
-    Returns:
-        Comma-joined sorted directive names, or "" when registry is None.
-    """
-    if registry is None:
-        return ""
-    return ",".join(sorted(registry.names))
 
 
 __all__ = [

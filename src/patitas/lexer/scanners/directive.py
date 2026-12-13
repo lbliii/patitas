@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 
+from patitas.config import ParseConfig
 from patitas.parsing.charsets import (
     FENCE_CHARS,
     THEMATIC_BREAK_CHARS,
@@ -23,6 +24,7 @@ class DirectiveScannerMixin:
 
     # These will be set by the Lexer class
     _source: str
+    _config: ParseConfig
     _pos: int
 
     def _save_location(self) -> None:
@@ -95,6 +97,10 @@ class DirectiveScannerMixin:
     ) -> Iterator[Token] | None:
         raise NotImplementedError
 
+    def _indented_code_token(self, line: str, line_start: int, indent: int) -> Token:
+        """Provided by BlockScannerMixin."""
+        raise NotImplementedError
+
     def _scan_directive_content(self) -> Iterator[Token]:
         """Scan content inside a directive block.
 
@@ -125,6 +131,11 @@ class DirectiveScannerMixin:
         # Empty line
         if not content or content.isspace():
             yield self._make_token(TokenType.BLANK_LINE, "", line_start, line_indent=0)
+            return
+
+        # In the documentation profile, literal code wins over nested syntax.
+        if self._config.profile == "patitas" and indent >= 4:
+            yield self._indented_code_token(line, line_start, indent)
             return
 
         # Check for directive close (matching colon count or higher)
