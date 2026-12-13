@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Furatena checkout helper rebuilds snapshots, checks heading links and verifies
   generated endpoints against a local static export before writing Markdown.
 
+## [0.5.0] - 2026-12-13
+
+### Added
+
 - Git checkout helper for reviewing converted READMEs and internal guides
   while preserving links to tracked examples, source trees and project files.
 - Offline checkout helper to generate and verify CommonMark snapshots for
@@ -344,7 +348,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`DelimiterToken`** — Renamed `count` attribute to `run_length` for clarity (vs Bengal's embedded version).
 
-[Unreleased]: https://github.com/lbliii/patitas/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/lbliii/patitas/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/lbliii/patitas/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/lbliii/patitas/compare/v0.3.5...v0.4.0
 [0.3.5]: https://github.com/lbliii/patitas/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/lbliii/patitas/compare/v0.3.3...v0.3.4
