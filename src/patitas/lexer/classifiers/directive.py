@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 
+from patitas.config import ParseConfig
 from patitas.lexer.modes import LexerMode
 from patitas.tokens import Token, TokenType
 
@@ -16,6 +17,24 @@ class DirectiveClassifierMixin:
     # These will be set by the Lexer class
     _mode: LexerMode
     _directive_stack: list[tuple[int, str]]
+    _config: ParseConfig
+    _saved_lineno: int
+    _source_file: str | None
+
+    def _unmatched_close(self, content: str, line_start: int, indent: int) -> Iterator[Token]:
+        """Recover unmatched markers without dropping the author's closing name."""
+        import warnings
+
+        expected = self._directive_stack[-1][1] if self._directive_stack else None
+        want = f"expected {{/{expected}}}" if expected else "no open directive"
+        marker = content.rstrip("\n")
+        warnings.warn(
+            f"{self._source_file or '<markdown>'}:{self._saved_lineno}:{indent + 1}: "
+            f"unmatched directive closer {marker!r}, {want}",
+            UserWarning,
+            stacklevel=2,
+        )
+        yield self._make_token(TokenType.PARAGRAPH_LINE, marker, line_start, line_indent=indent)
 
     def _make_token(
         self,
@@ -77,6 +96,9 @@ class DirectiveClassifierMixin:
         # Check for named closer: {/name}
         is_closer = name.startswith("/")
         if is_closer:
+            if self._config.profile == "patitas":
+                # Valid named closes in directive mode have already been consumed.
+                return self._unmatched_close(content, line_start, indent)
             name = name[1:].strip()
 
         # Get optional title (rest of line after })
@@ -182,18 +204,17 @@ class DirectiveClassifierMixin:
                 name = rest[2:brace_end].strip()
                 remaining = rest[brace_end + 1 :].strip()
                 if not remaining:  # No extra content after }
-                    return self._emit_directive_close(colon_count, name, line_start, indent)
+                    return self._emit_directive_close(
+                        colon_count, name, line_start, indent, content
+                    )
 
-        elif rest == "" or rest.startswith("{"):
-            # Simple close or check if it's a new directive
-            if rest == "":
-                # Simple close with just colons
-                return self._emit_directive_close(colon_count, None, line_start, indent)
+        elif rest == "":
+            return self._emit_directive_close(colon_count, None, line_start, indent, content)
 
         return None
 
     def _emit_directive_close(
-        self, colon_count: int, name: str | None, line_start: int, indent: int = 0
+        self, colon_count: int, name: str | None, line_start: int, indent: int, content: str
     ) -> Iterator[Token]:
         """Emit directive close token and update state.
 
@@ -270,6 +291,9 @@ class DirectiveClassifierMixin:
                 return
 
         # Not a valid close for current directive, emit as content
+        if self._config.profile == "patitas":
+            yield from self._unmatched_close(content, line_start, indent)
+            return
         yield self._make_token(
             TokenType.PARAGRAPH_LINE, ":" * colon_count, line_start, line_indent=indent
         )

@@ -26,11 +26,8 @@ icon: layers
 MyST-style directive extensions for enhanced Markdown, documentation sites, and custom
 content pipelines.
 
-Directives require the `directives` extra:
-
-```bash
-pip install patitas[directives]
-```
+Built-in directives ship with Patitas. Choose `Markdown(profile="patitas")`
+for [compact cards, steps and tabs](./compact).
 
 ## Syntax
 
@@ -76,6 +73,8 @@ Content goes here.
 :::{/card}
 
 :::{/cards}
+
+To move a guide to another publisher, [export to CommonMark](./export).
 
 ## Custom Directives
 

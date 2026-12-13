@@ -1,0 +1,27 @@
+{
+  "repo": "furatena",
+  "revision": "b8b57700db75af6d6b664d9230e868503e3914b9",
+  "path": "content/furatena/proof/pdf-stress.md",
+  "start": 200,
+  "end": 211,
+  "old": ":::{cards}\n:::{card} Structural evidence\n\nMetadata, outlines, annotations, tags, extracted text, and structure-tree diagnostics.\n\n:::{/card}\n:::{card} Visual evidence\n\nRaster metrics for backgrounds, low-contrast pages, clipping, and blank final sheets.\n\n:::{/card}\n:::{/cards}",
+  "id": "no-link",
+  "title": "Furatena · Evidence without links",
+  "verdict": "Keep explicit",
+  "focus": "Neither card has a destination. Do not invent a link or an empty URL.",
+  "new": ":::{cards}\n:::{card} Structural evidence\n\nMetadata, outlines, annotations, tags, extracted text, and structure-tree diagnostics.\n\n:::{/card}\n:::{card} Visual evidence\n\nRaster metrics for backgrounds, low-contrast pages, clipping, and blank final sheets.\n\n:::{/card}\n:::{/cards}",
+  "portable": "- **Structural evidence**\n  Metadata, outlines, annotations, tags, extracted text, and structure-tree diagnostics.\n\n- **Visual evidence**\n  Raster metrics for backgrounds, low-contrast pages, clipping, and blank final sheets.",
+  "meaning": {
+    "unlinked": [
+      [
+        "Structural evidence",
+        "Metadata, outlines, annotations, tags, extracted text, and structure-tree diagnostics."
+      ],
+      [
+        "Visual evidence",
+        "Raster metrics for backgrounds, low-contrast pages, clipping, and blank final sheets."
+      ]
+    ]
+  },
+  "source": "furatena/content/furatena/proof/pdf-stress.md L200–211"
+}

@@ -29,7 +29,7 @@ Usage:
 
 """
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -37,6 +37,25 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from patitas.directives.registry import DirectiveRegistry
+
+
+def _validate_profile(profile: str | None, **options: object) -> None:
+    if profile not in (None, "commonmark", "patitas"):
+        raise ValueError(f"Unknown profile {profile!r}. Choose 'commonmark' or 'patitas'.")
+    if profile == "commonmark":
+        for name, value in options.items():
+            if value:
+                raise ValueError(f"{name} is incompatible with profile='commonmark'")
+
+
+@dataclass(frozen=True, slots=True)
+class _ParseSettings:
+    """Non-executable edit provenance. Never retain registries or callbacks on an AST."""
+
+    profile: str | None
+    plugins: tuple[str, ...]
+    max_nesting_depth: int
+    custom_registry: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +69,7 @@ class ParseConfig:
     not configuration. It remains on the Parser instance.
 
     Attributes:
+        profile: None for compatibility, "commonmark" or "patitas" for explicit syntax
         tables_enabled: Enable GFM table parsing
         strikethrough_enabled: Enable ~~strikethrough~~ syntax
         task_lists_enabled: Enable - [ ] task list items
@@ -79,6 +99,25 @@ class ParseConfig:
     strict_contracts: bool = False
     text_transformer: Callable[[str], str] | None = None
     max_nesting_depth: int = 100
+    profile: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.profile is not None:
+            _validate_profile(
+                self.profile,
+                directive_registry=self.directive_registry is not None,
+                plugins=any(
+                    (
+                        self.tables_enabled,
+                        self.strikethrough_enabled,
+                        self.task_lists_enabled,
+                        self.footnotes_enabled,
+                        self.math_enabled,
+                        self.autolinks_enabled,
+                    )
+                ),
+                text_transformer=self.text_transformer is not None,
+            )
 
     @classmethod
     def from_dict(cls, config_dict: dict) -> ParseConfig:
@@ -163,7 +202,7 @@ def reset_parse_config() -> None:
 
 
 @contextmanager
-def parse_config_context(config: ParseConfig) -> Iterator[None]:
+def parse_config_context(config: ParseConfig) -> Generator[None]:
     """Context manager for temporary config changes.
 
     Useful for tests and isolated parsing operations.

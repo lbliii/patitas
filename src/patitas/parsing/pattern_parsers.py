@@ -101,11 +101,10 @@ def parse_indented_only(
                 first_location = tok.location
             # Token value already includes trailing newline
             code_lines.append(tok.value)
-        elif tok.type == TokenType.EOF:
-            if code_lines and first_location:
-                # Concatenate directly - values already have newlines
-                content = "".join(code_lines)
-                blocks.append(IndentedCode(location=first_location, code=content))
+        elif tok.type == TokenType.EOF and code_lines and first_location:
+            # Concatenate directly - values already have newlines
+            content = "".join(code_lines)
+            blocks.append(IndentedCode(location=first_location, code=content))
 
     return tuple(blocks)
 
@@ -178,11 +177,10 @@ def parse_paragraphs_with_blanks(
                 blocks.append(Paragraph(location=current_location, children=inlines))
                 current_lines = []
                 current_location = None
-        elif tok.type == TokenType.EOF:
-            if current_lines and current_location:
-                content = "\n".join(current_lines).rstrip()
-                inlines = parse_inline_fn(content, current_location)
-                blocks.append(Paragraph(location=current_location, children=inlines))
+        elif tok.type == TokenType.EOF and current_lines and current_location:
+            content = "\n".join(current_lines).rstrip()
+            inlines = parse_inline_fn(content, current_location)
+            blocks.append(Paragraph(location=current_location, children=inlines))
 
     return tuple(blocks)
 
@@ -228,16 +226,15 @@ def parse_simple_flat_list(
         elif tok.type == TokenType.PARAGRAPH_LINE:
             if current_marker is not None:
                 current_content.append(tok.value.lstrip())
-        elif tok.type == TokenType.EOF:
+        elif tok.type == TokenType.EOF and current_marker is not None:
             # Flush last item
-            if current_marker is not None:
-                if current_content:
-                    content = "\n".join(current_content).rstrip()
-                    inlines = parse_inline_fn(content, current_marker.location)
-                    children = (Paragraph(location=current_marker.location, children=inlines),)
-                else:
-                    children = ()
-                items.append(ListItem(location=current_marker.location, children=children))
+            if current_content:
+                content = "\n".join(current_content).rstrip()
+                inlines = parse_inline_fn(content, current_marker.location)
+                children = (Paragraph(location=current_marker.location, children=inlines),)
+            else:
+                children = ()
+            items.append(ListItem(location=current_marker.location, children=children))
 
     if not items or list_location is None:
         return ()
@@ -297,15 +294,14 @@ def parse_simple_list_with_blanks(
                 current_content.append(tok.value.lstrip())
         elif tok.type == TokenType.BLANK_LINE:
             has_blanks = True
-        elif tok.type == TokenType.EOF:
-            if current_marker is not None:
-                if current_content:
-                    content = "\n".join(current_content).rstrip()
-                    inlines = parse_inline_fn(content, current_marker.location)
-                    children = (Paragraph(location=current_marker.location, children=inlines),)
-                else:
-                    children = ()
-                items.append(ListItem(location=current_marker.location, children=children))
+        elif tok.type == TokenType.EOF and current_marker is not None:
+            if current_content:
+                content = "\n".join(current_content).rstrip()
+                inlines = parse_inline_fn(content, current_marker.location)
+                children = (Paragraph(location=current_marker.location, children=inlines),)
+            else:
+                children = ()
+            items.append(ListItem(location=current_marker.location, children=children))
 
     if not items or list_location is None:
         return ()

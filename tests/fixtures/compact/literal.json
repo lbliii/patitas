@@ -1,0 +1,18 @@
+{
+  "repo": "furatena",
+  "revision": "b8b57700db75af6d6b664d9230e868503e3914b9",
+  "path": "content/furatena/docs/reference/components.md",
+  "start": 106,
+  "end": 115,
+  "old": "```markdown\n::::{tabs}\n:::{tab} Live preview\nRun `fura serve --author` to inspect edits as you make them.\n:::{/tab}\n:::{tab} Static export\nRun `fura freeze`, then `fura export` to see what readers receive.\n:::{/tab}\n::::{/tabs}\n```",
+  "id": "literal",
+  "title": "Furatena · Tabs inside a code sample",
+  "verdict": "Keep literal",
+  "focus": "The outer Markdown fence makes every inner directive part of the example.",
+  "new": "```markdown\n::::{tabs}\n:::{tab} Live preview\nRun `fura serve --author` to inspect edits as you make them.\n:::{/tab}\n:::{tab} Static export\nRun `fura freeze`, then `fura export` to see what readers receive.\n:::{/tab}\n::::{/tabs}\n```",
+  "portable": "```markdown\n::::{tabs}\n:::{tab} Live preview\nRun `fura serve --author` to inspect edits as you make them.\n:::{/tab}\n:::{tab} Static export\nRun `fura freeze`, then `fura export` to see what readers receive.\n:::{/tab}\n::::{/tabs}\n```",
+  "meaning": {
+    "literal": "```markdown\n::::{tabs}\n:::{tab} Live preview\nRun `fura serve --author` to inspect edits as you make them.\n:::{/tab}\n:::{tab} Static export\nRun `fura freeze`, then `fura export` to see what readers receive.\n:::{/tab}\n::::{/tabs}\n```"
+  },
+  "source": "furatena/content/furatena/docs/reference/components.md L106–115"
+}

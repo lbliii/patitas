@@ -55,12 +55,11 @@ def parse_ultra_simple(
                 current_lines = []
                 current_location = None
 
-        elif tok.type == TokenType.EOF:
+        elif tok.type == TokenType.EOF and current_lines and current_location is not None:
             # Final flush
-            if current_lines and current_location is not None:
-                content = "\n".join(current_lines).rstrip()
-                inlines = parse_inline_fn(content, current_location)
-                blocks.append(Paragraph(location=current_location, children=inlines))
+            content = "\n".join(current_lines).rstrip()
+            inlines = parse_inline_fn(content, current_location)
+            blocks.append(Paragraph(location=current_location, children=inlines))
 
     return tuple(blocks)
 

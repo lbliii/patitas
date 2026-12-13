@@ -1,0 +1,20 @@
+{
+  "repo": "Constructed",
+  "path": "Reduced from Lucky Cat step 5",
+  "derived": true,
+  "old": "1. Step\n\n   - first\n   - second",
+  "id": "nested",
+  "title": "Reader check · Missing first bullet",
+  "verdict": "Hold numbered steps",
+  "focus": "Both readers receive the same input. Patitas absorbs the first bullet into the step label.",
+  "new": "1. Step\n\n   - first\n   - second",
+  "portable": "1. Step\n\n   - first\n   - second",
+  "meaning": {
+    "expected": "two nested bullets",
+    "observed": "one nested bullet"
+  },
+  "actual": "<ol>\n<li>\n<p>Step\nfirst</p>\n<ul>\n<li>second</li>\n</ul>\n</li>\n</ol>",
+  "reference": "<ol>\n<li>\n<p>Step</p>\n<ul>\n<li>first</li>\n<li>second</li>\n</ul>\n</li>\n</ol>",
+  "source": "Constructed · Reduced from Lucky Cat step 5",
+  "disagreement": "The first bullet merges into the preceding paragraph in Patitas. Keep the nested list intact."
+}

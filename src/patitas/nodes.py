@@ -36,9 +36,10 @@ All nodes are frozen (immutable) and safe to share across threads.
 
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
+from patitas.config import _ParseSettings
 from patitas.directives.options import DirectiveOptions
 from patitas.location import SourceLocation
 
@@ -217,12 +218,7 @@ class FootnoteRef(Node):
     """Footnote reference.
 
     Markdown: `[^1]` or `[^note]`
-
-    HTML:
-
-    ```html
-    <sup><a href="#fn-1">1</a></sup>
-    ```
+    HTML: `<sup><a href="#fn-1">1</a></sup>`
 
     """
 
@@ -446,6 +442,8 @@ class Document(Node):
     """
 
     children: tuple[Block, ...]
+    # Private edit provenance never participates in structural equality or wire output.
+    _settings: _ParseSettings | None = field(default=None, repr=False, compare=False, kw_only=True)
 
 
 # =============================================================================

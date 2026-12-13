@@ -1,0 +1,17 @@
+{
+  "repo": "Constructed",
+  "path": "Ordinary Markdown outside cards",
+  "derived": true,
+  "old": "- [Install](/guide/?lang=en&mode=fast#install) {badge=\"Editor \\\"Pro\\\"\"}\n  Choose your package manager.",
+  "id": "outside",
+  "title": "Boundary · Ordinary list",
+  "verdict": "Keep literal",
+  "focus": "Outside cards the braces are reader-visible text. No global attribute parser.",
+  "new": "- [Install](/guide/?lang=en&mode=fast#install) {badge=\"Editor \\\"Pro\\\"\"}\n  Choose your package manager.",
+  "portable": "- [Install](/guide/?lang=en&mode=fast#install) {badge=\"Editor \\\"Pro\\\"\"}\n  Choose your package manager.",
+  "meaning": {
+    "type": "ordinary list",
+    "literalOptions": true
+  },
+  "source": "Constructed · Ordinary Markdown outside cards"
+}

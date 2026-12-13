@@ -28,6 +28,20 @@ Hosted CI runs the fast suite on both standard Python 3.14 with the GIL enabled
 and free-threaded Python 3.14t with `PYTHON_GIL=0`. A change is not ready if it
 works in only one interpreter lane.
 
+## CommonMark export checks
+
+Run the exporter regressions and semantic fuzzer with the existing development
+dependencies. These tests also run in the normal non-slow suite.
+
+```bash
+uv run pytest tests/test_commonmark_export.py tests/test_portable_corpus.py tests/test_export_properties.py
+```
+
+Hypothesis varies quote depth, fences, escaped backticks and link syntax.
+A separate CommonMark reader checks the code and link destinations. If a
+property fails, copy the smallest failing input into a focused regression
+test and verify the fix against both the example and the property.
+
 ## Coverage ratchet
 
 The enforced floor is 80%. The 0.4.x non-slow suite currently measures 88%, so

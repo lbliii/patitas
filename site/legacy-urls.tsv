@@ -1,3 +1,5 @@
+api/_commonmark	docs/directives/export/
+api/_export_frontmatter	api/patitas/export/
 api/cache	api/patitas/cache/
 api/config	api/patitas/config/
 api/context	api/patitas/context/
@@ -5,8 +7,10 @@ api/differ	api/patitas/differ/
 api/directives	api/patitas/directives/
 api/directives/builtins	api/patitas/directives/builtins/
 api/directives/builtins/admonition	api/patitas/directives/builtins/admonition/
+api/directives/builtins/cards	api/patitas/directives/builtins/cards/
 api/directives/builtins/container	api/patitas/directives/builtins/container/
 api/directives/builtins/dropdown	api/patitas/directives/builtins/dropdown/
+api/directives/builtins/grouping	api/patitas/directives/builtins/grouping/
 api/directives/builtins/tabs	api/patitas/directives/builtins/tabs/
 api/directives/contracts	api/patitas/directives/contracts/
 api/directives/decorator	api/patitas/directives/decorator/
@@ -15,6 +19,7 @@ api/directives/protocol	api/patitas/directives/protocol/
 api/directives/registry	api/patitas/directives/registry/
 api/errors	api/patitas/errors/
 api/excerpt	api/patitas/excerpt/
+api/export	api/patitas/export/
 api/frontmatter	api/patitas/frontmatter/
 api/highlighting	api/patitas/highlighting/
 api/icons	api/patitas/icons/
@@ -110,16 +115,6 @@ api/utils/hashing	api/patitas/utils/hashing/
 api/utils/logger	api/patitas/utils/logger/
 api/utils/text	api/patitas/utils/text/
 api/visitor	api/patitas/visitor/
-tags	search/
-tags/0.1.0	search/?tag=0.1.0
-tags/0.2.0	search/?tag=0.2.0
-tags/0.3.0	search/?tag=0.3.0
-tags/0.3.1	search/?tag=0.3.1
-tags/0.3.2	search/?tag=0.3.2
-tags/0.3.3	search/?tag=0.3.3
-tags/0.3.4	search/?tag=0.3.4
-tags/0.3.5	search/?tag=0.3.5
-tags/0.4.0	search/?tag=0.4.0
 tags/about	search/?tag=about
 tags/admonition	search/?tag=admonition
 tags/api	search/?tag=api

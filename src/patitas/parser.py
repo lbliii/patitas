@@ -269,7 +269,9 @@ class Parser(
         if pattern_parser is not None:
             # Check if pattern needs link refs (has LINK_REFERENCE_DEF tokens)
             has_link_refs = any(tok.type == TokenType.LINK_REFERENCE_DEF for tok in self._tokens)
-            if not has_link_refs:
+            # The headings-only shortcut has no explicit-anchor handling.
+            has_anchors = self._config.profile == "patitas" and "{#" in self._source
+            if not has_link_refs and not has_anchors:
                 # Fast path: use pattern-specific parser
                 return pattern_parser(self._tokens, self._parse_inline)
 

@@ -1,0 +1,27 @@
+{
+  "repo": "chirp",
+  "revision": "47f004f00d52618d42a23402e3c38805c950bce6",
+  "path": "site/content/docs/get-started/quickstart.md",
+  "start": 33,
+  "end": 63,
+  "old": ":::{tab-set}\n:::{tab-item} Scaffold (chirp new)\n```bash\nchirp new myapp\ncd myapp\npython app.py\n```\n\nThe scaffold ships with auth, sessions, CSRF, and security headers already wired.\nLog in with `admin` / `password` and open `http://127.0.0.1:8000/dashboard`.\n:::{/tab-item}\n\n:::{tab-item} By hand\nCreate a file called `app.py`:\n\n```python\nfrom chirp import App\n\napp = App()\n\n@app.route(\"/\")\ndef index():\n    return \"Hello, World!\"\n\napp.run()\n```\n\nRun it with `python app.py` and open `http://127.0.0.1:8000`. A handler returns\na value; a plain string becomes an HTML response.\n:::{/tab-item}\n:::{/tab-set}",
+  "id": "scaffold",
+  "title": "Chirp · Two ways to start",
+  "verdict": "Try with care",
+  "focus": "Only peer headings split panels. The Python and shell blocks stay intact.",
+  "new": ":::{tabs}\n### Scaffold (chirp new)\n\n```bash\nchirp new myapp\ncd myapp\npython app.py\n```\n\nThe scaffold ships with auth, sessions, CSRF, and security headers already wired.\nLog in with `admin` / `password` and open `http://127.0.0.1:8000/dashboard`.\n\n### By hand\n\nCreate a file called `app.py`:\n\n```python\nfrom chirp import App\n\napp = App()\n\n@app.route(\"/\")\ndef index():\n    return \"Hello, World!\"\n\napp.run()\n```\n\nRun it with `python app.py` and open `http://127.0.0.1:8000`. A handler returns\na value; a plain string becomes an HTML response.\n:::",
+  "portable": "**Scaffold (chirp new)**\n\n```bash\nchirp new myapp\ncd myapp\npython app.py\n```\n\nThe scaffold ships with auth, sessions, CSRF, and security headers already wired.\nLog in with `admin` / `password` and open `http://127.0.0.1:8000/dashboard`.\n\n**By hand**\n\nCreate a file called `app.py`:\n\n```python\nfrom chirp import App\n\napp = App()\n\n@app.route(\"/\")\ndef index():\n    return \"Hello, World!\"\n\napp.run()\n```\n\nRun it with `python app.py` and open `http://127.0.0.1:8000`. A handler returns\na value; a plain string becomes an HTML response.",
+  "meaning": {
+    "tabs": [
+      [
+        "Scaffold (chirp new)",
+        "```bash\nchirp new myapp\ncd myapp\npython app.py\n```\n\nThe scaffold ships with auth, sessions, CSRF, and security headers already wired.\nLog in with `admin` / `password` and open `http://127.0.0.1:8000/dashboard`."
+      ],
+      [
+        "By hand",
+        "Create a file called `app.py`:\n\n```python\nfrom chirp import App\n\napp = App()\n\n@app.route(\"/\")\ndef index():\n    return \"Hello, World!\"\n\napp.run()\n```\n\nRun it with `python app.py` and open `http://127.0.0.1:8000`. A handler returns\na value; a plain string becomes an HTML response."
+      ]
+    ]
+  },
+  "source": "chirp/site/content/docs/get-started/quickstart.md L33–63"
+}

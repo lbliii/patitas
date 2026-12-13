@@ -35,6 +35,8 @@ from collections.abc import Iterable
 from patitas.cache import DictParseCache, ParseCache, hash_config, hash_content
 from patitas.config import (
     ParseConfig,
+    _ParseSettings,
+    _validate_profile,
     get_parse_config,
     parse_config_context,
     reset_parse_config,
@@ -46,6 +48,7 @@ from patitas.directives.decorator import directive
 from patitas.directives.registry import (
     DirectiveRegistry,
     DirectiveRegistryBuilder,
+    _registry_for_profile,
     create_default_registry,
     create_registry_with_defaults,
 )
@@ -108,12 +111,15 @@ from patitas.text import extract_text
 from patitas.tokens import Token, TokenType
 from patitas.visitor import BaseVisitor, transform
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 
 def parse(
     source: str,
     *,
+    profile: str | None = None,
+    plugins: list[str] | None = None,
+    max_nesting_depth: int = 100,
     source_file: str | None = None,
     directive_registry: DirectiveRegistry | None = None,
     cache: ParseCache | None = None,
@@ -122,6 +128,9 @@ def parse(
 
     Args:
         source: Markdown source text
+        profile: Omit for compatibility, or choose "commonmark" or "patitas".
+        plugins: Optional syntax plugins for this parse.
+        max_nesting_depth: Limit on block and inline nesting.
         source_file: Optional source file path for error messages
         directive_registry: Custom directive registry (uses defaults if None)
         cache: Optional content-addressed parse cache. When provided, checks cache
@@ -142,54 +151,20 @@ def parse(
         >>> cache = DictParseCache()
         >>> doc = parse("# Hello", cache=cache)
     """
-    from patitas.profiling import get_parse_accumulator
-
-    registry = directive_registry or create_default_registry()
-
-    # Build config and set via ContextVar for thread-safety
-    config = ParseConfig(directive_registry=registry)
-    set_parse_config(config)
-
-    try:
-        if cache is not None:
-            config_hash = hash_config(config)
-            if config_hash:
-                content_hash = hash_content(source)
-                cached = cache.get(content_hash, config_hash)
-                if cached is not None:
-                    return cached
-
-        parser = Parser(source, source_file=source_file)
-        blocks = parser.parse()
-        # Wrap blocks in a Document
-        loc = SourceLocation(
-            lineno=1,
-            col_offset=1,
-            offset=0,
-            end_offset=len(source),
-            source_file=source_file,
-        )
-        doc = Document(location=loc, children=tuple(blocks))
-
-        if cache is not None:
-            config_hash = hash_config(config)
-            if config_hash:
-                content_hash = hash_content(source)
-                cache.put(content_hash, config_hash, doc)
-
-        # Record profiling metrics if accumulator is active
-        acc = get_parse_accumulator()
-        if acc is not None:
-            acc.record_parse(source_length=len(source), node_count=len(blocks))
-
-        return doc
-    finally:
-        reset_parse_config()
+    md = Markdown(
+        profile=profile,
+        plugins=plugins,
+        directive_registry=directive_registry,
+        max_nesting_depth=max_nesting_depth,
+    )
+    with parse_config_context(md._config):
+        return md._parse(source, source_file, cache, profile_metrics=True)
 
 
 def render(
     doc: Document,
     *,
+    profile: str | None = None,
     source: str = "",
     highlight: bool = False,
     directive_registry: DirectiveRegistry | None = None,
@@ -199,6 +174,7 @@ def render(
 
     Args:
         doc: Document AST to render
+        profile: Use the same selection as parse().
         source: Original source (needed for zero-copy code block extraction)
         highlight: Enable syntax highlighting for code blocks
         directive_registry: Custom directive registry for rendering
@@ -214,15 +190,12 @@ def render(
         >>> print(html)
         <h1 id="hello">Hello</h1>
     """
-    registry = directive_registry or create_default_registry()
-    roles = role_registry or create_default_role_registry()
-    renderer = HtmlRenderer(
-        source=source,
+    return Markdown(
+        profile=profile,
         highlight=highlight,
-        directive_registry=registry,
-        role_registry=roles,
-    )
-    return renderer.render(doc)
+        directive_registry=directive_registry,
+        role_registry=role_registry,
+    ).render(doc, source=source)
 
 
 class Markdown:
@@ -250,11 +223,19 @@ class Markdown:
 
     """
 
-    __slots__ = ("_config", "_directive_registry", "_highlight", "_plugins", "_role_registry")
+    __slots__ = (
+        "_config",
+        "_directive_registry",
+        "_highlight",
+        "_plugins",
+        "_role_registry",
+        "_settings",
+    )
 
     def __init__(
         self,
         *,
+        profile: str | None = None,
         highlight: bool = False,
         plugins: list[str] | None = None,
         directive_registry: DirectiveRegistry | None = None,
@@ -264,6 +245,8 @@ class Markdown:
         """Initialize Markdown processor.
 
         Args:
+            profile: None keeps existing defaults. Choose "commonmark" for strict syntax
+                or "patitas" for documentation extensions.
             highlight: Enable syntax highlighting for code blocks
             plugins: List of plugin names to enable (e.g., ["table", "math"]).
                 Use ["all"] to enable all built-in plugins.
@@ -278,21 +261,45 @@ class Markdown:
                 uncaught ``RecursionError``. Default (100) is far above any
                 realistic document.
         """
+        _validate_profile(
+            profile,
+            plugins=plugins,
+            highlight=highlight,
+            directive_registry=directive_registry is not None,
+            role_registry=role_registry is not None,
+        )
         self._highlight = highlight
-        self._directive_registry = directive_registry or create_default_registry()
-        self._role_registry = role_registry or create_default_role_registry()
+        if profile != "commonmark":
+            # Preserve the historical empty-registry fallback only for omitted profiles.
+            if directive_registry is None or (profile is None and not directive_registry):
+                directive_registry = _registry_for_profile(profile)
+            if role_registry is None or (profile is None and not role_registry):
+                role_registry = create_default_role_registry()
+        self._directive_registry = directive_registry
+        self._role_registry = role_registry
 
-        # Expand "all" to all built-in plugin names
         raw_plugins = plugins or []
-        if "all" in raw_plugins:
+        if "all" in raw_plugins or (profile == "patitas" and raw_plugins):
             from patitas.plugins import BUILTIN_PLUGINS
 
-            self._plugins = list(BUILTIN_PLUGINS.keys())
-        else:
-            self._plugins = raw_plugins
+            if profile == "patitas":
+                for name in raw_plugins:
+                    if name != "all" and name not in BUILTIN_PLUGINS:
+                        raise ValueError(f"Unknown plugin {name!r} for profile='patitas'")
+            if "all" in raw_plugins:
+                raw_plugins = list(BUILTIN_PLUGINS)
+        self._plugins = tuple(raw_plugins)
+        self._settings = _ParseSettings(
+            profile,
+            self._plugins,
+            max_nesting_depth,
+            directive_registry is not None
+            and directive_registry is not _registry_for_profile(profile),
+        )
 
         # Build immutable config once (thread-safe, reused across calls)
         self._config = ParseConfig(
+            profile=profile,
             tables_enabled="table" in self._plugins,
             strikethrough_enabled="strikethrough" in self._plugins,
             task_lists_enabled="task_lists" in self._plugins,
@@ -316,14 +323,44 @@ class Markdown:
             Sets config via ContextVar (thread-local). Safe for concurrent use.
 
         """
-        doc = self.parse(source)  # parse() handles ContextVar set/reset
-        renderer = HtmlRenderer(
-            source=source,
-            highlight=self._highlight,
-            directive_registry=self._directive_registry,
-            role_registry=self._role_registry,
+        return self.render(self.parse(source), source=source)
+
+    @property
+    def profile(self) -> str | None:
+        """Explicit syntax selection, or None for existing defaults."""
+        return self._config.profile
+
+    def _parse(
+        self,
+        source: str,
+        source_file: str | None,
+        cache: ParseCache | None,
+        *,
+        profile_metrics: bool = False,
+    ) -> Document:
+        """Parse under the caller's active configuration, including on cache hits."""
+        content_key = ""
+        config_key = hash_config(self._config) if cache is not None else ""
+        if cache is not None and config_key:
+            if source_file is not None:
+                config_key = hash_content(config_key + ":" + source_file)
+            content_key = hash_content(source)
+            cached = cache.get(content_key, config_key)
+            if cached is not None:
+                return cached
+
+        blocks = Parser(source, source_file=source_file).parse()
+        doc = Document(
+            location=SourceLocation(1, 1, 0, len(source), source_file=source_file),
+            children=tuple(blocks),
+            _settings=self._settings,
         )
-        return renderer.render(doc)
+        if cache is not None and config_key:
+            cache.put(content_key, config_key, doc)
+
+        if profile_metrics and (acc := get_parse_accumulator()) is not None:
+            acc.record_parse(source_length=len(source), node_count=len(blocks))
+        return doc
 
     def parse(
         self,
@@ -347,40 +384,32 @@ class Markdown:
             Sets config via ContextVar (thread-local). Safe for concurrent use.
 
         """
-        # Set config for this parse (thread-local via ContextVar)
-        set_parse_config(self._config)
+        with parse_config_context(self._config):
+            return self._parse(source, source_file, cache)
 
-        try:
-            if cache is not None:
-                config_hash = hash_config(self._config)
-                if config_hash:
-                    content_hash = hash_content(source)
-                    cached = cache.get(content_hash, config_hash)
-                    if cached is not None:
-                        return cached
+    def parse_incremental(
+        self,
+        new_source: str,
+        previous: Document,
+        edit_start: int,
+        edit_end: int,
+        new_length: int,
+        *,
+        source_file: str | None = None,
+    ) -> Document:
+        """Apply one edit with this instance's syntax, plugins, registry and depth limit."""
+        from patitas.incremental import _parse_incremental
 
-            parser = Parser(source, source_file=source_file)
-            blocks = parser.parse()
-            # Wrap blocks in a Document
-            loc = SourceLocation(
-                lineno=1,
-                col_offset=1,
-                offset=0,
-                end_offset=len(source),
-                source_file=source_file,
-            )
-            doc = Document(location=loc, children=tuple(blocks))
-
-            if cache is not None:
-                config_hash = hash_config(self._config)
-                if config_hash:
-                    content_hash = hash_content(source)
-                    cache.put(content_hash, config_hash, doc)
-
-            return doc
-        finally:
-            # Reset to default (reuses module-level singleton, no allocation)
-            reset_parse_config()
+        return _parse_incremental(
+            new_source,
+            previous,
+            edit_start,
+            edit_end,
+            new_length,
+            source_file,
+            self._settings,
+            lambda source: self.parse(source, source_file=source_file),
+        )
 
     def parse_many(
         self,
@@ -408,40 +437,8 @@ class Markdown:
             >>> md = Markdown()
             >>> docs = md.parse_many(["# Doc 1", "# Doc 2", "# Doc 3"])
         """
-        set_parse_config(self._config)
-        try:
-            active_cache = cache
-            config_hash = hash_config(self._config) if active_cache is not None else ""
-            use_cache = active_cache is not None and config_hash
-
-            result: list[Document] = []
-            for source in sources:
-                if use_cache and active_cache is not None:
-                    content_hash = hash_content(source)
-                    cached = active_cache.get(content_hash, config_hash)
-                    if cached is not None:
-                        result.append(cached)
-                        continue
-
-                parser = Parser(source, source_file=source_file)
-                blocks = parser.parse()
-                loc = SourceLocation(
-                    lineno=1,
-                    col_offset=1,
-                    offset=0,
-                    end_offset=len(source),
-                    source_file=source_file,
-                )
-                doc = Document(location=loc, children=tuple(blocks))
-
-                if use_cache and active_cache is not None:
-                    content_hash = hash_content(source)
-                    active_cache.put(content_hash, config_hash, doc)
-
-                result.append(doc)
-            return result
-        finally:
-            reset_parse_config()
+        with parse_config_context(self._config):
+            return [self._parse(source, source_file, cache) for source in sources]
 
     def render(self, doc: Document, *, source: str = "") -> str:
         """Render AST to HTML.
@@ -454,6 +451,7 @@ class Markdown:
             HTML string
         """
         renderer = HtmlRenderer(
+            profile=self.profile,
             source=source,
             highlight=self._highlight,
             directive_registry=self._directive_registry,

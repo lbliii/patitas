@@ -94,8 +94,8 @@ def handle_blank_line(
             if next_indent < check_indent:
                 # Less than content_indent but >= start_indent - sibling item
                 return EndItem(is_loose=True)
-            # At or beyond content_indent - could be nested list
-            return ContinueList(is_loose=True)
+            # Keep the marker for the block parser. ContinueList consumes it.
+            return ParseBlock()
 
         case TokenType.PARAGRAPH_LINE:
             # Use pre-computed line_indent from lexer

@@ -126,10 +126,22 @@ def _strip_html_comments(doc: Document) -> Document:
     return transform(doc, fn)
 
 
+def _filter_card_link(node: Directive, allowed: Callable[[str], bool]) -> Directive:
+    """A compact card moves the link target into typed options."""
+    from patitas.directives.builtins.cards import CardOptions
+
+    opts = node.options
+    if isinstance(opts, CardOptions) and opts.link and not allowed(opts.link):
+        return dataclasses.replace(node, options=dataclasses.replace(opts, link=""))
+    return node
+
+
 def _strip_dangerous_urls(doc: Document) -> Document:
     """Remove Link and Image nodes with javascript:, data:, vbscript: URLs."""
 
     def fn(node: Node) -> Node | None:
+        if isinstance(node, Directive) and node.name == "card":
+            return _filter_card_link(node, lambda url: not _is_dangerous_url(url))
         if isinstance(node, Link) and _is_dangerous_url(node.url):
             return None
         if isinstance(node, Image) and _is_dangerous_url(node.url):
@@ -190,6 +202,8 @@ def allow_url_schemes(*schemes: str) -> Policy:
     allowed = frozenset(s.lower() for s in schemes) if schemes else _DEFAULT_ALLOWED_SCHEMES
 
     def fn(node: Node) -> Node | None:
+        if isinstance(node, Directive) and node.name == "card":
+            return _filter_card_link(node, lambda url: _scheme_allowed(url, allowed))
         if isinstance(node, Link) and not _scheme_allowed(node.url, allowed):
             return None
         if isinstance(node, Image) and not _scheme_allowed(node.url, allowed):

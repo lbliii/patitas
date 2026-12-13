@@ -24,7 +24,7 @@ icon: download
 **Prerequisites**
 
 - [ ] Python 3.14 or later installed
-- [x] No runtime dependencies (core)
+- [x] pip installs PyYAML automatically for front matter.
 
 ## Install
 
@@ -59,56 +59,20 @@ uv sync --group dev
 
 ## Optional Extras
 
-Patitas uses a tiered installation model:
-
-:::{tab-set}
-:::{tab-item} Directives
-
-MyST-style directives (admonition, tabs, dropdown, container):
+Built-in directives ship with Patitas. To highlight code blocks with Rosettes, install the syntax extra.
 
 ```bash
-pip install patitas[directives]
+pip install 'patitas[syntax]'
 ```
 
-:::{/tab-item}
-
-:::{tab-item} Syntax Highlighting
-
-Code block syntax highlighting via Rosettes:
-
-```bash
-pip install patitas[syntax]
-```
-
-:::{/tab-item}
-
-:::{tab-item} Bengal Integration
-
-Full Bengal directive suite:
-
-```bash
-pip install patitas[bengal]
-```
-
-:::{/tab-item}
-
-:::{tab-item} Everything
-
-All extras except Bengal:
-
-```bash
-pip install patitas[all]
-```
-
-:::{/tab-item}
-:::{/tab-set}
+The `all` extra currently includes the same packages as `syntax`.
 
 ## Verify Installation
 
 ```python
 >>> import patitas
->>> patitas.parse("# Hello")
-(Heading(level=1, ...),)
+>>> patitas.parse("# Hello").children[0].level
+1
 ```
 
 ## Next Steps

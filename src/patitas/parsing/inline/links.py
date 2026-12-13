@@ -12,10 +12,11 @@ CommonMark 0.31.2 compliance:
 import re
 from typing import TYPE_CHECKING
 
-from patitas.nodes import FootnoteRef, Image, Inline, Link
+from patitas.nodes import FootnoteRef, Image, Link
 
 if TYPE_CHECKING:
     from patitas.location import SourceLocation
+    from patitas.parsing.protocols import InlineParsingHost
 
 
 # CommonMark: ASCII punctuation that can be backslash-escaped
@@ -513,10 +514,6 @@ class LinkParsingMixin:
 
     _link_refs: dict[str, tuple[str, str]]
 
-    def _parse_inline(self, text: str, location: SourceLocation) -> tuple[Inline, ...]:
-        """Parse inline content. Implemented by InlineParsingCoreMixin."""
-        raise NotImplementedError
-
     def _try_parse_footnote_ref(
         self, text: str, pos: int, location: SourceLocation
     ) -> tuple[FootnoteRef, int] | None:
@@ -547,7 +544,7 @@ class LinkParsingMixin:
         return FootnoteRef(location=location, identifier=identifier), bracket_pos + 1
 
     def _try_parse_link(
-        self,
+        self: InlineParsingHost,
         text: str,
         pos: int,
         location: SourceLocation,
@@ -556,7 +553,7 @@ class LinkParsingMixin:
         """Try to parse a link at position.
 
         Handles:
-        - [text](url) - inline link
+        - `[text](url)` - inline link
         - [text][ref] - full reference link
         - [text][] - collapsed reference link
         - [ref] - shortcut reference link
@@ -644,7 +641,7 @@ class LinkParsingMixin:
         """Try to parse an image at position.
 
         Handles:
-        - ![alt](url) - inline image
+        - `![alt](url)` - inline image
         - ![alt][ref] - full reference image
         - ![alt][] - collapsed reference image
         - ![alt] - shortcut reference image

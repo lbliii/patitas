@@ -23,7 +23,7 @@ Example:
 
 """
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar, Token
 from dataclasses import dataclass, field
@@ -101,7 +101,7 @@ def get_parse_accumulator() -> ParseAccumulator | None:
 
 
 @contextmanager
-def profiled_parse() -> Iterator[ParseAccumulator]:
+def profiled_parse() -> Generator[ParseAccumulator]:
     """Context manager for profiled parsing.
 
     Creates a ParseAccumulator and makes it available via

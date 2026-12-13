@@ -7,8 +7,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Check Markdown exports against the reviewed documentation corpus across ten repositories in CI.
+
+- Verify local build provenance before using Furatena output. Pass `--app-root`
+  with `--public` and regenerate older manifests with `fura export --fresh`.
+
+- Bundle verified generated files with `scripts/export_furatena.py --bundle`.
+  Links work offline and a checksum list travels with the copied files.
+  Generated links now require SHA-256 fingerprints from a fresh static export.
+
+- A Furatena checkout helper rebuilds snapshots, checks heading links and verifies
+  generated endpoints against a local static export before writing Markdown.
+
 ### Fixed
 
+- Restore dotted release tag links, heading anchors, repository references and
+  feed discovery on the documentation site. Check rendered links before upload.
+
+- Keep explicit directives working with host registries that predate compact
+  groups. Restore the HTML homepage, guide indexes and dated release notes
+  on the Patitas documentation site.
+
+## [0.5.0] - 2026-12-13
+
+### Added
+
+- Git checkout helper for reviewing converted READMEs and internal guides
+  while preserving links to tracked examples, source trees and project files.
+- Offline checkout helper to generate and verify CommonMark snapshots for
+  related pages, child cards and glossaries from a local Furatena mount.
+- Custom directive registries can opt into compact groups and restore typed
+  options from JSON. Card descriptions stay distinct from Markdown bodies.
+  Plain text separates cards and includes their titles and descriptions.
+- Choose `profile="commonmark"` for strict syntax or `profile="patitas"` for
+  documentation syntax. Omitted profiles retain the existing defaults.
+- In the Patitas profile, write cards as linked bullets and split steps or tabs
+  with peer headings. Preserve explicit children, nested warnings and titled code tabs.
+- Keep quoted card badges and URL query strings with fragments in CommonMark export.
+- Use `Markdown.parse_incremental` to edit a document with its configured parser.
+- Experimental `python -m patitas.export` command for moving a document or source
+  tree to CommonMark, with strict review and snapshots for generated content.
+
+### Fixed
+
+- CommonMark export covers the built-in directive aliases and inline roles,
+  preserves disclosure badges and descriptions, keeps short footnote definitions
+  visible and rejects duplicate snapshot keys before writing.
+
+- Portable export resolves documentation aliases and inline glossary snapshots.
+  The local helpers can stage Python API modules and recover empty related lists
+  from authored card links.
+- CommonMark export keeps structured changelogs, profiles, author bios and
+  button links. Directory exports resolve relative links written for published
+  page directories when there is one match and no file-relative target.
+- CommonMark export preserves examples in quoted fences and after escaped
+  backticks. Directory exports resolve query strings, angle-bracket links,
+  reference definitions and destinations with balanced parentheses.
+- Concurrent first renders wait for syntax highlighting to become available
+  instead of intermittently exporting plain code blocks.
+- Retain the first nested list marker after a blank line in a list item.
+- Keep plugins and depth limits during incremental edits and full fallback.
+  Separate caches by syntax profile and source path, and restore outer parse
+  settings after nested calls.
+- Recover built-in directive options when reading saved JSON documents.
 - Restored a clean `ty` gate with the current checker by typing pre-parsed inline
   tokens as `Inline` and using the current diagnostic code for the optional
   Rosettes import.
@@ -294,7 +357,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`DelimiterToken`** — Renamed `count` attribute to `run_length` for clarity (vs Bengal's embedded version).
 
-[Unreleased]: https://github.com/lbliii/patitas/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/lbliii/patitas/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/lbliii/patitas/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/lbliii/patitas/compare/v0.3.5...v0.4.0
 [0.3.5]: https://github.com/lbliii/patitas/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/lbliii/patitas/compare/v0.3.3...v0.3.4

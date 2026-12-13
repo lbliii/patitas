@@ -26,6 +26,8 @@ before displaying the result.
 ## Continue
 
 - [Parse a document](/docs/get-started/)
+- [Write compact cards, steps and tabs](/docs/directives/compact/)
+- [Export to CommonMark](/docs/directives/export/)
 - [Explore extensions](/docs/extending/)
 - [Browse the documentation](/docs/)
 - [How Patitas works](https://github.com/lbliii/patitas/blob/main/docs/architecture-guide.md)

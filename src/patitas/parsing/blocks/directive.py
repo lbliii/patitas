@@ -85,6 +85,47 @@ class DirectiveParsingMixin:
         if self._directive_registry:
             handler = self._directive_registry.get(name)
 
+        if handler is None and self._config.profile == "patitas":
+            # An unknown block stays visible as source, including options and nested markers.
+            import warnings
+
+            loc = start_token.location
+            warnings.warn(
+                f"{loc.source_file or '<markdown>'}:{loc.lineno}:{loc.col_offset}: "
+                f"unknown directive {name!r}, preserving literal source",
+                UserWarning,
+                stacklevel=2,
+            )
+            depth = 1
+            while depth and not self._at_end():
+                token = self._current
+                assert token is not None
+                if token.type == TokenType.DIRECTIVE_OPEN:
+                    depth += 1
+                elif token.type == TokenType.DIRECTIVE_CLOSE:
+                    depth -= 1
+                self._advance()
+            end = self._current._start_offset if self._current else len(self._source)
+            return Directive(
+                location=loc,
+                name=name,
+                title=title,
+                options=DirectiveOptions.from_raw({}),
+                children=(),
+                raw_content=self._source[loc.offset : end],
+            )
+
+        if self._config.profile == "patitas" and title and name in ("step", "tab-item", "tab"):
+            from patitas.directives.registry import _registry_for_profile
+
+            if self._directive_registry is _registry_for_profile("patitas"):
+                from patitas.directives.builtins.grouping import plain_label
+
+                # Explicit children and peer headings use the same plain-text labels.
+                label = plain_label(self._parse_inline(title, start_token.location))
+                if label:
+                    title = label
+
         # Validate parent contract BEFORE parsing children
         if handler and hasattr(handler, "contract") and handler.contract:
             parent_name = self._directive_stack[-1] if self._directive_stack else None
@@ -118,6 +159,11 @@ class DirectiveParsingMixin:
         preserves_raw_content = False
         if handler and hasattr(handler, "preserves_raw_content"):
             preserves_raw_content = handler.preserves_raw_content
+
+        registry = self._directive_registry
+        # Older host registries only implement get() and never opt into compact syntax.
+        custom_group = name in getattr(registry, "compact_groups", ())
+        labels: dict[int, str] | None = {} if custom_group and name != "cards" else None
 
         # Push onto stack before parsing children
         self._directive_stack.append(name)
@@ -171,9 +217,58 @@ class DirectiveParsingMixin:
                         self._advance()
                         continue
 
+                    if labels is not None and token.type == TokenType.ATX_HEADING:
+                        # The lexer removed closing hashes. Keep inline syntax for native labels.
+                        labels[token.location.offset] = token.value.lstrip("#").strip()
                     block = self._parse_block()
                     if block is not None:
                         children.append(block)
+
+                if custom_group and registry is not None:
+                    from patitas.directives.builtins.grouping import lower_registered_group
+
+                    children = lower_registered_group(
+                        name, children, self._source, registry, labels
+                    )
+                elif self._config.profile == "patitas" and name in (
+                    "tabs",
+                    "tab-set",
+                    "steps",
+                    "cards",
+                    "code-tabs",
+                ):
+                    from patitas.directives.registry import _registry_for_profile
+
+                    if self._directive_registry is _registry_for_profile("patitas"):
+                        import warnings
+
+                        from patitas.directives.builtins.grouping import InvalidGroup, lower_group
+                        from patitas.errors import DirectiveContractError
+
+                        try:
+                            if not children:
+                                raise InvalidGroup(start_token.location, "Empty group")
+                            children = lower_group(name, children, self._source)
+                        except InvalidGroup as exc:
+                            if self._strict_contracts:
+                                raise DirectiveContractError(
+                                    name, str(exc), exc.location.lineno
+                                ) from exc
+                            warnings.warn(
+                                f"{exc.location}: {name}: {exc}", UserWarning, stacklevel=2
+                            )
+                            start = start_token.location
+                            end = (
+                                self._current._start_offset if self._current else len(self._source)
+                            )
+                            return Directive(
+                                location=start,
+                                name=name,
+                                title=title,
+                                options=typed_options,
+                                children=(),
+                                raw_content=self._source[start.offset : end],
+                            )
 
                 # Validate children contract AFTER parsing
                 if handler and hasattr(handler, "contract") and handler.contract:

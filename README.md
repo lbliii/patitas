@@ -32,6 +32,38 @@ Default rendering preserves raw HTML and URLs. For user submissions, review the
 [output sanitization policy](https://github.com/lbliii/patitas/blob/main/docs/security.md#output-sanitization)
 before displaying the result.
 
+## Choose how to read a document
+
+`Markdown()` keeps the existing defaults, including automatic heading IDs,
+directives and roles. Choose a profile explicitly for new integrations.
+
+```python
+from patitas import Markdown
+
+plain = Markdown(profile="commonmark")
+guide = Markdown(profile="patitas", plugins=["strikethrough"])
+
+assert plain("# Setup") == "<h1>Setup</h1>\n"
+assert guide("# Setup") == '<h1 id="setup">Setup</h1>\n'
+assert guide("~~old~~") == "<p><del>old</del></p>\n"
+```
+
+CommonMark reads directive markers as ordinary Markdown. Patitas Markdown
+supports [compact cards, steps and tabs](site/content/docs/directives/compact.md)
+alongside explicit [MyST-inspired](https://mystmd.org/) forms. It flags unmatched
+named closers and preserves unknown directives visibly. Neither profile
+sanitizes HTML. See the [profile and editing example](examples/basic/profiles.py).
+
+Applications with native directive handlers can opt in to
+[compact groups](docs/public-api.md#profiles-and-editor-state) on their registry.
+
+## Export to CommonMark
+
+Turn a guide into portable Markdown with the experimental exporter. Run
+`python -m patitas.export guide.md -o portable.md --strict` to create a new file.
+See the [mapping and migration guide](site/content/docs/directives/export.md)
+for whole projects and dynamic content.
+
 ## Security
 
 **Patitas is immune to ReDoS attacks.**

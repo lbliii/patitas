@@ -36,12 +36,10 @@ pip install patitas
 
 ### ImportError: cannot import name 'DirectiveHandler'
 
-**Cause**: Directives extra not installed.
+Import the protocol from the directives module. It ships with the base package.
 
-**Solution**:
-
-```bash
-pip install patitas[directives]
+```python
+from patitas.directives import DirectiveHandler
 ```
 
 ## Parsing Issues

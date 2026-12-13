@@ -9,6 +9,7 @@ from patitas.nodes import Block, FootnoteDef, Inline, Paragraph
 from patitas.tokens import TokenType
 
 if TYPE_CHECKING:
+    from patitas.location import SourceLocation
     from patitas.tokens import Token
 
 
@@ -35,7 +36,7 @@ class FootnoteParsingMixin:
         """Advance to next token. Implemented by TokenNavigationMixin."""
         raise NotImplementedError
 
-    def _parse_inline(self, text: str, location: object) -> tuple[Inline, ...]:
+    def _parse_inline(self, text: str, location: SourceLocation) -> tuple[Inline, ...]:
         """Parse inline content. Implemented by InlineParser."""
         raise NotImplementedError
 

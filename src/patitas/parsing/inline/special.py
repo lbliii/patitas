@@ -226,14 +226,14 @@ class SpecialInlineMixin:
         """Try to parse a CommonMark autolink at position.
 
         Autolinks are URLs or email addresses wrapped in angle brackets:
-        - <https://example.com> -> <a href="https://example.com">...</a>
-        - <foo@example.com> -> <a href="mailto:foo@example.com">...</a>
+        - `<https://example.com>` -> `<a href="https://example.com">...</a>`
+        - `<foo@example.com>` -> `<a href="mailto:foo@example.com">...</a>`
 
         Returns (Link, new_position) or None if not an autolink.
 
         Per CommonMark 6.7:
-        - URI autolinks: <scheme:...> where scheme is [a-zA-Z][a-zA-Z0-9+.-]{1,31}
-        - Email autolinks: <local@domain> (no backslashes allowed)
+        - URI autolinks: `<scheme:...>` where scheme is [a-zA-Z][a-zA-Z0-9+.-]{1,31}
+        - Email autolinks: `<local@domain>` (no backslashes allowed)
         """
         if text[pos] != "<":
             return None

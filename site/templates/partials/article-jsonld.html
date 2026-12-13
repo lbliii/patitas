@@ -1,0 +1,28 @@
+{# The packaged article partial calls Python's hasattr, unavailable in Kida. #}
+{% let kind = page?.type ?? page?.kind ?? '' %}
+{% if kind in ['doc', 'post'] and ((config.structured_data ?? {}).article ?? true) %}
+{% let modified = page.metadata.get('lastmod') ?? page.metadata.get('last_modified') ?? page.metadata.get('updated') %}
+{% let headings = page.toc_items ?? toc_items ?? [] %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": {{ ("TechArticle" if kind == "doc" else "BlogPosting") | tojson }},
+  "headline": {{ page.title | tojson }},
+  "description": {{ (page.description ?? page.summary ?? '') | tojson }},
+  {% if page.date %}"datePublished": {{ page.date | date_iso | tojson }},{% end %}
+  {% if modified %}"dateModified": {{ modified | date_iso | tojson }},{% end %}
+  {% if page.author ?? site.author %}
+  "author": {"@type": "Person", "name": {{ (page.author ?? site.author) | tojson }}},
+  {% end %}
+  {% if section %}"articleSection": {{ (section.title ?? section.name ?? '') | tojson }},{% end %}
+  "wordCount": {{ page.word_count ?? 0 }},
+  "url": {{ page.href | tojson }},
+  "isPartOf": {"@type": "WebSite", "name": {{ site.title | tojson }}, "url": {{ site.baseurl | tojson }}},
+  "hasPart": [
+    {% for item in headings %}
+    {"@type": "WebPageElement", "name": {{ item.title | tojson }}, "url": {{ (page.href ~ '#' ~ item.id) | tojson }}}{{ "," if not loop.last else "" }}
+    {% end %}
+  ]
+}
+</script>
+{% end %}
