@@ -31,7 +31,8 @@ def test_ci_checks_the_complete_pinned_stack_without_publishing():
     assert steps[-1]["run"].endswith("python scripts/check_stack_exports.py")
     assert all("upload-artifact" not in step.get("uses", "") for step in steps)
     pins = gate.revisions()
-    assert len(pins) == 9 and "patitas" not in pins
+    assert len(pins) == 8 and "patitas" not in pins
+    assert "chirp-ui" not in pins
     assert workflow["jobs"]["furatena"]["steps"][1]["with"]["ref"] == pins["furatena"]
 
 

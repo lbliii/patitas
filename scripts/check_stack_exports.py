@@ -16,7 +16,6 @@ ROOT = Path(__file__).resolve().parents[1]
 PINS = ROOT / "scripts/export_repositories.json"
 PEERS = {
     "chirp",
-    "chirp-ui",
     "furatena",
     "kida",
     "milo-cli",
@@ -235,7 +234,7 @@ def site(source, mount, folder, app=None):
     glossary = source.parent / "data/glossary.yaml"
     if source.parent.name == "content":
         glossary = source.parent.parent / "data/glossary.yaml"
-    if mount in {"chirp-ui", "rosettes"}:
+    if mount == "rosettes":
         staged = folder / "staged"
         run("scripts/stage_autodoc.py", source.parent, "-o", staged)
         source = staged
@@ -323,7 +322,6 @@ def main():
         provider = workspace / "furatena"
         env = os.environ.copy()
         env.pop("UV_PROJECT_ENVIRONMENT", None)
-        # The legacy extra provides the archived logo referenced by the PDF stress page.
         subprocess.run(
             [
                 "uv",
@@ -334,8 +332,6 @@ def main():
                 sys.executable,
                 "--locked",
                 "--no-dev",
-                "--extra",
-                "legacy-ui",
             ],
             env=env,
             check=True,
