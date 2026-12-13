@@ -5,7 +5,7 @@
 
 menu:
   extra:
-    - name: "Forum"
-      url: "https://bengal.discourse.group/"
+    - name: "Issues"
+      url: "https://github.com/lbliii/patitas/issues"
       weight: 100
       icon: chat-circle

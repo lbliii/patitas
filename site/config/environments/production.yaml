@@ -12,3 +12,7 @@ build:
 assets:
   minify: true
   fingerprint: true
+
+# The Pages runner has no social-card fonts. Do not advertise absent PNGs.
+social_cards:
+  enabled: false

@@ -194,7 +194,7 @@ class HtmlClassifierMixin:
         This means: <tag>, <tag attr="value">, <tag/>, or </tag> - NOT <tag>content</tag>.
 
         The tag name must also NOT be one of the type 6 block-level tags.
-        Must not match autolinks like <http://...> or <email@domain>.
+        Must not match autolinks like `<http://...>` or `<email@domain>`.
 
         CommonMark strict attribute validation:
         - Attribute name: [a-zA-Z_:][a-zA-Z0-9_.:-]*

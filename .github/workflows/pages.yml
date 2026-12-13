@@ -40,7 +40,7 @@ jobs:
 
       - name: Build documentation site
         working-directory: site
-        run: uv run --no-sync bengal build --environment production --no-incremental --strict
+        run: uv run --no-sync python build.py
         env:
           PYTHON_GIL: "0"
 
