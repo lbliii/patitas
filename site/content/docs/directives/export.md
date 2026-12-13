@@ -165,13 +165,18 @@ changes. Keep the original sources for editing or re-export.
 ### Check a Furatena export in one pass
 
 Use the checkout helper with the Patitas development dependencies and the matching
-Furatena checkout on the Python path. Run a fresh Furatena static export first
-when the site links to generated files. Keep its original export manifest.
+Furatena checkout on the Python path. Run both tools with the same interpreter,
+installed packages and checkout revisions. When the site links to generated
+files, provide its trusted local application alongside the original build.
+For reproducible checkouts, choose one Unix timestamp for the release and
+keep `SOURCE_DATE_EPOCH` set to that value in both commands.
 
 ```sh
-export PYTHONPATH="$PWD/src"
+export PYTHONPATH="$PWD/src:${PYTHONPATH:-}"
+export SOURCE_DATE_EPOCH=1700000000
+fura --app-root site export --fresh --base-path /manual --base-url https://example.org/manual
 python scripts/export_furatena.py site/content --mount manual --edition current \
-  --base-path /manual --public site/public --snapshots snapshots -o review
+  --base-path /manual --app-root site --public site/public --snapshots snapshots -o review
 ```
 
 The helper regenerates snapshots in memory. Omit `--snapshots` to use the fresh
@@ -186,8 +191,18 @@ actual HTML IDs too. Generated files and mounted assets must match the byte
 count and SHA-256 fingerprint in the trusted static export manifest. JSON must
 parse. If the manifest predates content hashes, rebuild with `fura export --fresh`.
 Use the original output for the selected edition, before any hosting rewrites.
-Hashes catch changed bytes, including same-size substitutions. A matching old
-manifest and old files can still be out of date.
+Hashes catch changed bytes, including same-size substitutions. With `--public`,
+`--app-root` is required. The helper checks the selected mount against the
+Markdown source and recomputes Furatena’s fingerprints for local content,
+autodoc inputs, configuration, theme, inventory caches, dependency files,
+renderer packages and build options. An internally consistent older build
+fails when those inputs differ. A missing fingerprint also blocks output.
+
+This check supports standard local filesystem apps built with a fresh,
+non-incremental export. Cached, managed and remote builds need a different
+source of trust. Keep the application and manifest trusted. An old checkout
+paired with its own old build still matches, and the fingerprints do not
+authenticate the publisher. The snapshot-only workflow needs neither flag.
 
 ### Bundle generated files for offline reading
 
@@ -196,7 +211,7 @@ The default keeps the published URLs.
 
 ```sh
 python scripts/export_furatena.py site/content --mount manual --edition current \
-  --base-path /manual --public site/public --bundle -o offline
+  --base-path /manual --app-root site --public site/public --bundle -o offline
 ```
 
 Move the whole output directory together. For example, a link from

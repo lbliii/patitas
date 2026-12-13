@@ -43,6 +43,23 @@ def record(name, data):
     }
 
 
+def stamp(root, public):
+    """Make the synthetic endpoint fixture describe this exact local app."""
+    from furatena.catalog.static_provenance import static_build_inputs
+
+    app = root.parent / "site"
+    app.mkdir(exist_ok=True)
+    (app / "docs.yaml").write_text("mounts: mounts.yaml\n")
+    (app / "mounts.yaml").write_text(
+        "mounts:\n  - id: manual\n    content_root: ../root\n    default: true\n"
+    )
+    path = public / "export.manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["fingerprints"] = {"build": static_build_inputs(app, base_path="/manual", site_url="")}
+    path.write_text(json.dumps(manifest))
+    return app
+
+
 def test_checked_export_recomputes_snapshots_even_when_the_block_did_not_change(tmp_path):
     root, bundle, dest = (tmp_path / name for name in ("root", "bundle", "dest"))
     root.mkdir()
@@ -79,7 +96,19 @@ def test_anchor_and_generated_endpoint_checks_preflight_the_whole_tree(tmp_path)
             }
         )
     )
-    args = ("export_furatena.py", root, "--base-path", "/manual", "--public", public, "-o", dest)
+    app = stamp(root, public)
+    args = (
+        "export_furatena.py",
+        root,
+        "--base-path",
+        "/manual",
+        "--public",
+        public,
+        "--app-root",
+        app,
+        "-o",
+        dest,
+    )
     bad = run(*args)
     assert bad.returncode == 1 and not dest.exists()
     assert "_index.md:1:" in bad.stderr and "missing heading anchor" in bad.stderr
@@ -93,9 +122,11 @@ def test_anchor_and_generated_endpoint_checks_preflight_the_whole_tree(tmp_path)
     )
     artifact.write_text("{}")
     index.write_text("[Escaped](/manual/%2e%2e/catalog.json)\n")
+    stamp(root, public)
     escaped = run(*args)
     assert escaped.returncode == 1 and "outside" in escaped.stderr and not dest.exists()
     index.write_text(f"{link}\n\n[Graph](/manual/catalog.json?x=1)\n")
+    stamp(root, public)
     good = run(*args)
     assert good.returncode == 0, good.stderr
     assert (dest / "_index.md").read_text() == (
@@ -150,13 +181,24 @@ def provider(tmp_path):
         "artifacts": [record(k, v) for k, v in files.items()],
     }
     (public / "export.manifest.json").write_text(json.dumps(manifest))
+    stamp(root, public)
     return root, public, out
 
 
 def checked(provider, *args):
     root, public, out = provider
     return run(
-        "export_furatena.py", root, "--base-path", "/manual", "--public", public, "-o", out, *args
+        "export_furatena.py",
+        root,
+        "--base-path",
+        "/manual",
+        "--public",
+        public,
+        "--app-root",
+        root.parent / "site",
+        "-o",
+        out,
+        *args,
     )
 
 
@@ -186,6 +228,7 @@ def test_bundle_relocates_real_links_and_includes_verified_mount_indexes(provide
 [Graph](/manual/catalog.json)
 ```
 """)
+    stamp(root, public)
     result = checked(provider, "--bundle")
     assert result.returncode == 0, result.stderr
     text = (out / "docs/guide.md").read_text()
@@ -235,6 +278,7 @@ def test_bundle_fails_closed_for_incomplete_or_ambiguous_inputs(provider, proble
         (root / "_index.md").write_text("![Logo](/manual/static/a%20b.svg)")
         data["artifacts"] = [item for item in data["artifacts"] if item["path"] != "static/a b.svg"]
     path.write_text(json.dumps(data))
+    stamp(root, public)
     result = checked(provider, "--bundle")
     assert result.returncode in (1, 2) and not out.exists()
     assert "unrecognized arguments" not in result.stderr
@@ -250,6 +294,60 @@ def test_reserved_bundle_index_cannot_be_a_directory(provider):
     manifest = json.loads(path.read_text())
     manifest["artifacts"].append(record(name, b"{}"))
     path.write_text(json.dumps(manifest))
+    stamp(root, public)
     result = checked(provider, "--bundle")
     assert result.returncode == 1 and "reserved" in result.stderr
     assert not out.exists()
+
+
+@pytest.mark.parametrize(
+    "change", ["source", "config", "lock", "mount", "legacy", "options", "epoch"]
+)
+def test_matching_old_public_tree_is_rejected_before_writing(provider, change, monkeypatch):
+    root, public, out = provider
+    app = root.parent / "site"
+    path = public / "export.manifest.json"
+    manifest = json.loads(path.read_text())
+    if change == "source":
+        (root / "extra.md").write_text("# New page")
+    elif change == "config":
+        (app / "docs.yaml").write_text("site:\n  name: New identity\n")
+    elif change == "lock":
+        (app / "uv.lock").write_text("version = 1\n")
+    elif change == "mount":
+        (app / "mounts.yaml").write_text("mounts:\n  - id: other\n    content_root: ../root\n")
+    elif change == "legacy":
+        del manifest["fingerprints"]["build"]
+    elif change == "options":
+        manifest["site_url"] = "https://different.example"
+    else:
+        monkeypatch.setenv("SOURCE_DATE_EPOCH", "1600000000")
+    path.write_text(json.dumps(manifest))
+    result = checked(provider, "--bundle")
+    assert result.returncode == 1 and not out.exists(), result.stderr
+    assert "provenance" in result.stderr and "--fresh" in result.stderr
+
+
+def test_unrelated_public_tree_cannot_be_reused_even_without_bundling(provider):
+    root, public, out = provider
+    other = root.parent / "other"
+    other.mkdir()
+    (other / "guide.md").write_text("[Graph](/manual/catalog.json)")
+    result = checked((other, public, out))
+    assert result.returncode == 1 and "mount" in result.stderr and not out.exists()
+
+
+def test_repeated_offline_exports_are_byte_identical(provider):
+    root, public, first = provider
+    second = root.parent / "another"
+    result = checked(provider, "--bundle")
+    assert result.returncode == 0, result.stderr
+    page = root / "docs/guide.md"
+    os.utime(page, (1800000000, 1800000000))
+    result = checked((root, public, second), "--bundle")
+    assert result.returncode == 0, result.stderr
+
+    def tree(folder):
+        return {p.relative_to(folder): p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+
+    assert tree(first) == tree(second)

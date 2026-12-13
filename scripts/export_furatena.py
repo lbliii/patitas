@@ -81,7 +81,31 @@ def _bundle_files(payloads):
     return files
 
 
-def validate(pages, public, *, offline):
+def _check_build(manifest, *, app_root, source, mount, base_path):
+    from furatena.catalog.static_provenance import static_build_inputs
+
+    recorded = manifest.fingerprints.get("build")
+    if not isinstance(recorded, dict) or "inventories" not in recorded:
+        raise ValueError("missing local build fingerprints")
+    prefix = str(manifest.extensions.get("base_path", "")).rstrip("/")
+    if prefix and base_path and prefix != base_path.rstrip("/"):
+        raise ValueError("published base path does not match")
+    current = static_build_inputs(
+        app_root,
+        base_path=prefix,
+        site_url=str(manifest.extensions.get("site_url", "")),
+        include_index_txt=manifest.extensions.get("include_index_txt", True),
+        source=source,
+        mount=mount,
+    )
+    if current is None:
+        raise ValueError("expected a local filesystem application")
+    if current != recorded:
+        changed = sorted(key for key in current if current[key] != recorded.get(key))
+        raise ValueError("changed " + (", ".join(changed) or "build fields"))
+
+
+def validate(pages, public, *, offline, app_root, source, mount, base_path):
     from furatena.catalog.deployment_manifest import read_deployment_manifest
     from furatena.catalog.render import DocsRenderer
     from furatena.catalog.sources.scanner import file_to_url
@@ -94,6 +118,12 @@ def validate(pages, public, *, offline):
         manifest = read_deployment_manifest(local_file(public, "export.manifest.json"))
         if not manifest or manifest.target != "static":
             raise ValueError("expected a Furatena static export manifest")
+        try:
+            _check_build(
+                manifest, app_root=app_root, source=source, mount=mount, base_path=base_path
+            )
+        except (OSError, ValueError, yaml.YAMLError) as exc:
+            return [f"stale build provenance: {exc}. Rebuild with fura export --fresh"], {}, {}
         prefix = str(manifest.extensions.get("base_path", "")).rstrip("/")
         for item in manifest.artifacts:
             if item.path in records:
@@ -196,6 +226,7 @@ def main():
     parser.add_argument(
         "--snapshots", type=Path, help="Require an exact match to this reviewed bundle"
     )
+    parser.add_argument("--app-root", type=Path, help="Trusted local Furatena app for --public")
     parser.add_argument("--public", type=Path, help="Trusted directory from fura export --fresh")
     parser.add_argument(
         "--bundle",
@@ -204,6 +235,8 @@ def main():
     )
     parser.add_argument("-o", "--output", required=True, type=Path)
     args = parser.parse_args()
+    if bool(args.public) != bool(args.app_root):
+        parser.error("provide --app-root and --public together to verify build provenance")
     root = args.source.resolve()
     output = args.output
     try:
@@ -241,7 +274,13 @@ def main():
                 raise ValueError(f"{name}: {exc}") from exc
             warnings.extend(exporter.warnings)
         errors, redirects, attachments = validate(
-            pages, args.public.resolve() if args.public else None, offline=args.bundle
+            pages,
+            args.public.resolve() if args.public else None,
+            offline=args.bundle,
+            app_root=args.app_root,
+            source=root,
+            mount=args.mount,
+            base_path=args.base_path,
         )
         warnings.extend(errors)
         if redirects and not warnings:

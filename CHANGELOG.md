@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Verify local build provenance before using Furatena output. Pass `--app-root`
+  with `--public` and regenerate older manifests with `fura export --fresh`.
+
 - Bundle verified generated files with `scripts/export_furatena.py --bundle`.
   Links work offline and a checksum list travels with the copied files.
   Generated links now require SHA-256 fingerprints from a fresh static export.
