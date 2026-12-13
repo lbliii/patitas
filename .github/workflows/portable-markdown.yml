@@ -1,0 +1,37 @@
+name: Portable Markdown
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portable-markdown-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ["3.14", "3.14t"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --group dev
+      - name: Check export mappings, fuzz cases and the Patitas site
+        run: |
+          uv run --no-sync pytest -q --tb=short tests/test_*export*.py tests/test_portable_corpus.py
+      - name: Export the example and tracked documentation offline
+        run: |
+          uv run --no-sync python -m patitas.export examples/directives/portable.md --strict -o "$RUNNER_TEMP/example.md"
+          uv run --no-sync python scripts/export_repository.py . --strict -o "$RUNNER_TEMP/guides"

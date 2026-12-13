@@ -21,26 +21,56 @@ outside the source. The command refuses to overwrite existing files. Use
 to standard error with the document name and source line. Exit status 1 means
 strict mode rejected the conversion. Invalid input and I/O errors exit with 2.
 
-## What survives
+## Export contract
 
-| Source | Portable form |
-| --- | --- |
-| Front matter | Title, changelog sections, bios, profiles and button links become ordinary Markdown. |
-| Notes, warnings and tips | Labeled block quotes |
-| Linked cards | Links with descriptions, badges and any extra body text |
-| Steps | Numbered labels followed by the full step content |
-| Tabs, code tabs and dropdowns | All choices visible in document order, including titles and code |
-| Containers and checklists | Contents and ordinary list items with text checkboxes |
-| Since, changed and deprecated blocks | Labeled paragraphs with their version |
-| List tables | Nested lists retaining each row and its cells |
-| Mermaid and code examples | Source fences, including the original language and code |
-| Wiki links and doc or ref roles | Markdown links, with fragments retained |
-| Keyboard, code and math roles | Inline code |
-| Custom blocks, includes and generated collections | Literal fenced source and a warning unless a snapshot is supplied |
+The promise is readable content in source order. Keep the original for editing.
+The exporter recognizes Patitas syntax inspired by MyST Markdown. It does not
+run plugins or assume that the destination supports any extensions.
 
-The command drops visual options such as column counts, icons, colors, and
-synchronized tabs. Pipe tables remain readable source text in CommonMark.
-It does not emulate a browser, execute templates, or fetch external resources.
+### Built-in syntax
+
+| Kind | Names | Portable Markdown | What changes |
+| --- | --- | --- | --- |
+| Directive | `note`, `tip`, `warning`, `danger`, `error`, `info`, `example`, `success`, `caution`, `seealso` | Block quote with bold type, title and body | No theme colors or icons |
+| Directive | `container`, `div` | Opening title as a bold label, then the contents | No wrapper or CSS behavior |
+| Directive | `tabs`, `tab-set`, `tab`, `tab-item` | Labels, badges, descriptions and all panels in order | No selection or synchronization |
+| Directive | `dropdown`, `details` | Label, badge, description and expanded body | No collapse state |
+| Role | `ref`, `doc` | Link with its label and destination | Check destination heading IDs with the new publisher |
+| Role | `kbd`, `math`, `abbr` | Inline code including any abbreviation expansion | No keycaps, typesetting or tooltips |
+| Role | `sub`, `sup` | Underscore or caret followed by inline code | Baseline text instead of vertical positioning |
+| Role | `icon` | The word “icon” followed by its name in inline code | No SVG lookup |
+| Plugin | `autolinks` | Bare URLs stay in source | No automatic link creation for bare URLs |
+| Plugin | `footnotes` | Markers and definitions remain visible as text | No numbering or backlinks |
+| Plugin | `math`, `strikethrough` | Keep the delimiters and content | No math layout or strike styling |
+| Plugin | `table`, `task_lists` | Pipe rows and text checkboxes | No table layout or interactive controls |
+
+For example, a CommonMark reader can interpret `[^a]: Paris` as a link
+definition and hide “Paris”. The exporter escapes the opening bracket of a
+recognized footnote definition so the reader can see it. A caret-prefixed
+reference definition with the same spelling is treated as a Patitas footnote.
+Use a different reference label for ordinary links.
+
+### Additional documentation syntax
+
+| Source | Portable form | What changes |
+| --- | --- | --- |
+| Front matter | Title, changelog, bio, profile and button links | Publishing metadata stays in the original |
+| `important`, `admonition` and legacy callouts | Labeled block quote | No theme styling |
+| `cards`, `card` | Links with descriptions, badges and body text | No grid, icons or column settings |
+| `steps`, `step` | Numbered labels and full bodies | No progress tracking |
+| `code-tabs` | All code fences, info strings and available title labels | No tab switching |
+| `checklist`, `list-table` | Text checkboxes or nested lists of rows and cells | No progress indicator or header styling |
+| `since`, `changed`, `deprecated` | Labeled paragraphs with versions | No status styling |
+| Fenced Mermaid diagrams and examples | Original source and language | Rendering requires separate tooling |
+| Wiki links and `code` roles | Ordinary links and inline code | No wiki navigation |
+| Authored `related` lists | Visible list with links | No automatic updates |
+| Generated collections, includes, glossary blocks and terms | Trusted static Markdown when supplied | Refresh snapshots after changes |
+
+Unsupported blocks and options stay visible as fenced source. Unresolved
+roles keep their spelling. Both produce located warnings and block strict
+output. Malformed directive nesting, duplicate options and invalid snapshot
+files are fatal in both modes. The command never executes templates or fetches
+resources.
 
 ## Content in front matter
 
@@ -127,8 +157,10 @@ resolved CommonMark with `--resolutions snapshots.json` when you know the result
 The outer key is the relative path within the tree, or the input filename for
 a single file. The inner key is the exact original block with LF line endings,
 excluding the last newline. A changed block no longer matches. Snapshot values
-are inserted verbatim, so review their destinations and refresh them when the
-catalog changes. Keep the original sources for editing or re-export.
+are inserted verbatim without recursive expansion. Identical blocks on the same
+page share one value. Duplicate JSON keys at either level are errors, even when
+the values agree. Review destinations and refresh snapshots when the catalog
+changes. Keep the original sources for editing or re-export.
 
 ### Generate snapshots from a local Furatena mount
 

@@ -2,14 +2,19 @@
 
 import json
 import os
+import posixpath
 import shutil
 import subprocess
 import sys
+from itertools import pairwise
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 import pytest
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
+
+from patitas.frontmatter import parse_frontmatter
 
 CORPUS = Path(__file__).parent / "fixtures/portable"
 
@@ -271,3 +276,96 @@ custom: {private: withheld}
     assert result.returncode == 0
     assert b"withheld" not in result.stdout + result.stderr
     assert b"body" in result.stdout
+
+
+@pytest.mark.parametrize("strict", [True, False])
+@pytest.mark.parametrize(
+    "payload",
+    [
+        r'{"guide.md": {}, "guide\u002emd": {}}',
+        r'{"guide.md": {":::{related}\n:::": "One", ":::{related}\n:::": "Two"}}',
+    ],
+)
+def test_duplicate_snapshot_keys_are_fatal_before_output(tmp_path, payload, strict):
+    src = tmp_path / "input"
+    src.mkdir()
+    (src / "guide.md").write_text(":::{related}\n:::\n")
+    snapshot = tmp_path / "resolutions.json"
+    snapshot.write_text(payload)
+    dest = tmp_path / "out"
+    result = export(src, "--resolutions", snapshot, "-o", dest, *(["--strict"] if strict else []))
+    assert result.returncode == 2
+    assert b"duplicate key in resolutions" in result.stderr
+    assert not result.stdout and not dest.exists()
+
+
+def test_repeated_source_uses_one_snapshot_without_recursive_expansion(tmp_path):
+    source = tmp_path / "guide.md"
+    block = ":::{include} local.md\n:::"
+    source.write_text(f"{block}\n\n{block}\n")
+    snapshot = tmp_path / "resolutions.json"
+    snapshot.write_text(json.dumps({"guide.md": {block: "Read `[[unexpanded]]`."}}))
+    result = export(source, "--strict", "--resolutions", snapshot)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == b"Read `[[unexpanded]]`.\n\nRead `[[unexpanded]]`.\n"
+
+
+@pytest.mark.parametrize("strict", [True, False])
+def test_malformed_last_page_never_writes_a_partial_tree(tmp_path, strict):
+    src = tmp_path / "input"
+    src.mkdir()
+    (src / "a.md").write_text("Safe\n")
+    (src / "z.md").write_text("# Last\n\n:::{note}\nOops\n")
+    dest = tmp_path / "out"
+    result = export(src, "-o", dest, *(["--strict"] if strict else []))
+    assert result.returncode == 2
+    assert b"z.md: line 3: unclosed note directive" in result.stderr
+    assert not result.stdout and not dest.exists()
+
+
+def test_real_patitas_site_is_reproducible_with_local_links_and_intact_examples(tmp_path):
+    source = Path(__file__).parents[1] / "site/content"
+    snapshots = CORPUS / "site-resolutions.json"
+    dest = tmp_path / "strict"
+    repeat = tmp_path / "plain"
+    args = (source, "--base-path", "/patitas", "--resolutions", snapshots)
+    for folder, flags in [(dest, ["--strict"]), (repeat, [])]:
+        result = export(*args, *flags, "-o", folder)
+        assert result.returncode == 0, result.stderr
+        assert not result.stdout and not result.stderr
+    assert tree(dest) == tree(repeat)
+    pages = {
+        path.relative_to(source)
+        for path in source.rglob("*.md")
+        if path.is_file() and not path.is_symlink()
+    }
+    assert set(tree(dest)) == pages
+
+    # The approved fixture is deliberately offline. Reject obsolete keys as well
+    # as missing ones, and verify its rendered links along with authored links.
+    for name, mapping in json.loads(snapshots.read_text()).items():
+        for block, output in mapping.items():
+            assert block in (source / name).read_text()
+            assert output in (dest / name).read_text()
+
+    reader = MarkdownIt("commonmark")
+    parsed = {name: read(dest / name) for name in pages}
+    for name, tokens in parsed.items():
+        _, body = parse_frontmatter((source / name).read_text())
+        assert fences(tokens) == fences(reader.parse(body)), name
+        for href in links(tokens):
+            url = urlsplit(href)
+            if url.scheme or url.netloc:
+                continue
+            target = name
+            if url.path:
+                target = Path(posixpath.normpath((name.parent / unquote(url.path)).as_posix()))
+            assert target in pages, (name, href)
+            if url.fragment:
+                # Patitas currently links to simple, hyphenated heading slugs.
+                headings = {
+                    token.content.casefold().replace(" ", "-")
+                    for prev, token in pairwise(parsed[target])
+                    if prev.type == "heading_open" and token.type == "inline"
+                }
+                assert unquote(url.fragment) in headings, (name, href)

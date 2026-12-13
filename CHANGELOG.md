@@ -27,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- CommonMark export covers the built-in directive aliases and inline roles,
+  preserves disclosure badges and descriptions, keeps short footnote definitions
+  visible and rejects duplicate snapshot keys before writing.
+
 - Portable export resolves documentation aliases and inline glossary snapshots.
   The local helpers can stage Python API modules and recover empty related lists
   from authored card links.
