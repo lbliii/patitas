@@ -1,17 +1,17 @@
 name: Deploy to GitHub Pages
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.number) || 'pages' }}
   cancel-in-progress: false
 
 jobs:
@@ -38,36 +38,35 @@ jobs:
         env:
           PYTHON_GIL: "0"
 
-      - name: Get cache hash
-        id: cache
-        working-directory: site
-        run: echo "hash=$(uv run bengal cache hash)" >> $GITHUB_OUTPUT
-        env:
-          PYTHON_GIL: "0"
-
-      - name: Cache Bengal build state
-        uses: actions/cache@v6
-        with:
-          path: site/.bengal
-          key: bengal-${{ runner.os }}-${{ steps.cache.outputs.hash }}
-
       - name: Build documentation site
         working-directory: site
-        run: uv run bengal build --environment production
+        run: uv run --no-sync bengal build --environment production --no-incremental --strict
         env:
           PYTHON_GIL: "0"
 
+      - name: Verify published HTML before upload
+        run: uv run --no-sync pytest -q tests/test_pages.py
+        env:
+          PYTHON_GIL: "0"
+          PATITAS_PAGES_OUTPUT: site/public
+
       - name: Prepare for upload
+        if: github.event_name != 'pull_request'
         run: |
           touch site/public/.nojekyll
           echo "" > site/public/.gitignore
 
       - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
           path: site/public
 
   deploy:
+    if: github.event_name != 'pull_request'
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

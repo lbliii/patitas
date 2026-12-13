@@ -58,3 +58,14 @@ def test_card_descriptions_are_distinct_from_bodies_and_survive_storage():
         Markdown(directive_registry=registry).parse(
             ':::{cards}\n- [A](/a) {description="one" description="two"}\n:::'
         )
+
+
+def test_external_registry_without_compact_groups_keeps_explicit_directives():
+    from types import SimpleNamespace
+
+    defaults = create_registry_with_defaults().build()
+    legacy = SimpleNamespace(get=defaults.get)
+    source = ":::{tabs}\n:::{tab-item} Install\nHello\n:::{/tab-item}\n:::{/tabs}"
+    expected = Markdown(directive_registry=defaults).parse(source)
+    assert expected.children[0].children[0].name == "tab-item"
+    assert Markdown(directive_registry=legacy).parse(source) == expected

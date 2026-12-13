@@ -66,7 +66,7 @@ This is the sharpest line between Patitas and everything else.
   configure a mutable parser instance, so they are not designed to be shared
   across no-GIL threads.
 
-See [Thread Safety](./thread-safety) for the full design.
+See [Thread Safety](/docs/about/thread-safety/) for the full design.
 
 ## Standards Compliance
 

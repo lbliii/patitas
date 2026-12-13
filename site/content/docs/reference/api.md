@@ -55,7 +55,7 @@ module, open an issue so the missing public contract can be promoted intentional
 | --- | --- |
 | `Markdown()` or `profile=None` | Backward-compatible heading anchors, built-in roles and directives |
 | `profile="commonmark"` | CommonMark 0.31.2, with literal directive markers and no automatic heading IDs |
-| `profile="patitas"` | [Compact cards, steps and tabs](../directives/compact), explicit directives, roles and optional plugins |
+| `profile="patitas"` | [Compact cards, steps and tabs](/docs/directives/compact/), explicit directives, roles and optional plugins |
 
 The parser never guesses a profile. The strict profile rejects nonempty
 plugins, highlighting and supplied directive or role registries with
