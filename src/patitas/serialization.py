@@ -61,7 +61,7 @@ from patitas.nodes import (
 )
 
 # Registry of node type names to classes for deserialization
-_NODE_TYPES: dict[str, type] = {
+_NODE_TYPES: dict[str, type[Node]] = {
     "Document": Document,
     "Heading": Heading,
     "Paragraph": Paragraph,

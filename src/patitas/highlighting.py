@@ -113,7 +113,7 @@ def _try_import_rosettes() -> bool:
     _tried_rosettes = True
 
     try:
-        import rosettes  # ty: ignore[unresolved-import]
+        import rosettes  # ty: ignore[import-not-found]
 
         class RosettesHighlighter:
             """Rosettes-based syntax highlighter implementing Highlighter protocol."""

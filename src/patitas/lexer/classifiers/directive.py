@@ -184,11 +184,8 @@ class DirectiveClassifierMixin:
                 if not remaining:  # No extra content after }
                     return self._emit_directive_close(colon_count, name, line_start, indent)
 
-        elif rest == "" or rest.startswith("{"):
-            # Simple close or check if it's a new directive
-            if rest == "":
-                # Simple close with just colons
-                return self._emit_directive_close(colon_count, None, line_start, indent)
+        elif rest == "":
+            return self._emit_directive_close(colon_count, None, line_start, indent)
 
         return None
 
