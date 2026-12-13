@@ -29,7 +29,7 @@ _CALLOUTS = frozenset(
         "admonition",
     ]
 )
-_GROUPS = frozenset({"tabs", "tab-set", "cards", "steps", "code-tabs", "container"})
+_GROUPS = frozenset({"tabs", "tab-set", "cards", "steps", "code-tabs", "container", "div"})
 _STYLE = frozenset({"icon", "columns", "gap", "class", "sync", "open", "collapsed", "collapsible"})
 _LITERAL = frozenset({T.FENCED_CODE_CONTENT, T.FENCED_CODE_END, T.INDENTED_CODE, T.HTML_BLOCK})
 _WIKI = re.compile(r"(?<![!\\\[])\[\[([^\[\]\s|]+)(?:\|([^\[\]]+))?\]\](?!\]|:[ \t])")
@@ -302,8 +302,12 @@ class _Export:
                     if role[1] == "ref" and not target.startswith(("#", "/")):
                         target = "#" + target
                     out.append(self.link(label.strip() or value, target, wiki=role[1] == "doc"))
-                elif role[1] in {"kbd", "code", "math"}:
+                elif role[1] in {"kbd", "code", "math", "abbr"}:
                     out.append(raw)
+                elif role[1] in {"sub", "sup", "icon"}:
+                    # Keep the distinction in plain text without an HTML or SVG runtime.
+                    marker = {"sub": r"\_", "sup": "^", "icon": "icon: "}[role[1]]
+                    out.append(marker + raw)
                 else:
                     self.warn(f"unresolved role {role[1]!r}")
                     out.append("\\" + role[0] + raw)
@@ -332,7 +336,7 @@ class _Export:
         allowed = set(_STYLE)
         if name == "card":
             allowed.update(("link", "description", "badge"))
-        if name in {"tab", "tab-item", "step"}:
+        if name in {"tab", "tab-item", "step", "dropdown", "details"}:
             allowed.update(("description", "badge"))
         if name == "checklist":
             allowed.add("show-progress")
@@ -364,7 +368,16 @@ class _Export:
             if not body:
                 return "- " + heading
             return heading + "\n\n" + body
-        if name in {"step", "tab", "tab-item", "dropdown", "since", "deprecated", "changed"}:
+        if name in {
+            "step",
+            "tab",
+            "tab-item",
+            "dropdown",
+            "details",
+            "since",
+            "deprecated",
+            "changed",
+        }:
             if name == "step":
                 parent.steps += 1
                 title = f"Step {parent.steps} — {title}"
@@ -478,6 +491,10 @@ class _Export:
                         self._section(next(x for x in m.groups() if x is not None), "") + "\n\n"
                     )
                 node.parts.append(line)
+            elif T.FOOTNOTE_DEF in tokens:
+                # CommonMark can consume a short definition as a link reference,
+                # hiding the body and turning its marker into a spurious link.
+                node.parts.append(self.inline(line.replace("[^", r"\[^", 1)))
             elif T.LINK_REFERENCE_DEF in tokens:
                 definition = tokens[T.LINK_REFERENCE_DEF]
                 node.parts.append(self.prose(definition, reference=True))

@@ -1,0 +1,5 @@
+{
+  "docs/get-started/installation.md": {
+    ":::{related}\n:limit: 3\n:section_title: Next Steps\n:::": "- [Get Started](_index.md)\n- [Quickstart](quickstart.md)"
+  }
+}
