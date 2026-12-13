@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Bundle verified generated files with `scripts/export_furatena.py --bundle`.
+  Links work offline and a checksum list travels with the copied files.
+  Generated links now require SHA-256 fingerprints from a fresh static export.
+
 - A Furatena checkout helper rebuilds snapshots, checks heading links and verifies
   generated endpoints against a local static export before writing Markdown.
 

@@ -1,5 +1,6 @@
 """The optional publisher check must fail before any Markdown is written."""
 
+import hashlib
 import json
 import os
 import subprocess
@@ -34,6 +35,14 @@ def run(script, source, *args):
     )
 
 
+def record(name, data):
+    return {
+        "path": name,
+        "bytes": len(data),
+        "fingerprint": "sha256:" + hashlib.sha256(data).hexdigest(),
+    }
+
+
 def test_checked_export_recomputes_snapshots_even_when_the_block_did_not_change(tmp_path):
     root, bundle, dest = (tmp_path / name for name in ("root", "bundle", "dest"))
     root.mkdir()
@@ -66,7 +75,7 @@ def test_anchor_and_generated_endpoint_checks_preflight_the_whole_tree(tmp_path)
             {
                 "target": "static",
                 "base_path": "/manual",
-                "artifacts": [{"path": "catalog.json", "bytes": 2}],
+                "artifacts": [record("catalog.json", b"{}")],
             }
         )
     )
@@ -116,3 +125,131 @@ def test_heading_punctuation_and_inline_code_use_publisher_slugs(tmp_path):
     )
     good = run("export_furatena.py", root, "-o", dest)
     assert good.returncode == 0, good.stderr
+
+
+@pytest.fixture
+def provider(tmp_path):
+    root, public, out = (tmp_path / name for name in ("root", "public", "out"))
+    (root / "docs").mkdir(parents=True)
+    (root / "docs/guide.md").write_text("[Graph](/manual/catalog.json?x=1#v1)\n")
+    files = {
+        "catalog.json": b'{"v":1}',
+        "llms.txt": b"- [Docs](/manual/llms/docs.txt)\n",
+        "llms/docs.txt": b"## Install\n",
+        "objects.inv": b"\x00\xff\x01",
+        "static/a b.svg": b"<svg/>",
+        "unused.json": b"{}",
+    }
+    for name, payload in files.items():
+        path = public / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(payload)
+    manifest = {
+        "target": "static",
+        "base_path": "/manual",
+        "artifacts": [record(k, v) for k, v in files.items()],
+    }
+    (public / "export.manifest.json").write_text(json.dumps(manifest))
+    return root, public, out
+
+
+def checked(provider, *args):
+    root, public, out = provider
+    return run(
+        "export_furatena.py", root, "--base-path", "/manual", "--public", public, "-o", out, *args
+    )
+
+
+@pytest.mark.parametrize("flags", [(), ("--bundle",)])
+def test_reject_same_size_substitution_before_writing(provider, flags):
+    _, public, out = provider
+    (public / "catalog.json").write_bytes(b'{"v":2}')
+    result = checked(provider, *flags)
+    assert result.returncode == 1 and not out.exists()
+    assert "SHA-256" in result.stderr and "guide.md:1" in result.stderr
+
+
+def test_bundle_relocates_real_links_and_includes_verified_mount_indexes(provider):
+    root, public, out = provider
+    (root / "_index.md").write_text("[Catalog](/manual/catalog.json)\n")
+    with (root / "docs/guide.md").open("a") as stream:
+        stream.write("""
+![Logo](/manual/static/a%20b.svg)
+[AI][index]
+[Inventory](/manual/objects.inv "Search")
+[Web](https://example.org/manual/catalog.json)
+`[Example](/manual/catalog.json)`
+
+[index]: </manual/llms.txt>
+
+```md
+[Graph](/manual/catalog.json)
+```
+""")
+    result = checked(provider, "--bundle")
+    assert result.returncode == 0, result.stderr
+    text = (out / "docs/guide.md").read_text()
+    assert "[Graph](../_furatena/catalog.json?x=1#v1)" in text
+    assert "![Logo](../_furatena/static/a%20b.svg)" in text
+    assert "[index]: <../_furatena/llms.txt>" in text
+    assert '[Inventory](../_furatena/objects.inv "Search")' in text
+    assert "[Web](https://example.org/manual/catalog.json)" in text
+    assert "`[Example](/manual/catalog.json)`" in text
+    assert "```md\n[Graph](/manual/catalog.json)\n```" in text
+    assert (out / "_index.md").read_text() == "[Catalog](_furatena/catalog.json)\n"
+    folder = out / "_furatena"
+    names = ["catalog.json", "llms.txt", "llms/docs.txt", "objects.inv", "static/a b.svg"]
+    expected = ""
+    for name in sorted(names):
+        payload = (public / name).read_bytes()
+        assert (folder / name).read_bytes() == payload
+        expected += f"{hashlib.sha256(payload).hexdigest()}  {name}\n"
+    assert (folder / "SHA256SUMS").read_text() == expected
+    assert "](llms/docs.txt)" in (folder / "index.md").read_text()
+    assert not (folder / "unused.json").exists()
+    assert not (folder / "export.manifest.json").exists()
+
+
+@pytest.mark.parametrize(
+    "problem", ["no-digest", "duplicate", "symlink", "reserved", "stale-child", "unlisted-asset"]
+)
+def test_bundle_fails_closed_for_incomplete_or_ambiguous_inputs(provider, problem):
+    root, public, out = provider
+    path = public / "export.manifest.json"
+    data = json.loads(path.read_text())
+    if problem == "no-digest":
+        data["artifacts"][0].pop("fingerprint")
+    elif problem == "duplicate":
+        data["artifacts"].append(data["artifacts"][0])
+    elif problem == "symlink":
+        original = public / "catalog.json"
+        original.rename(public / "other.json")
+        original.symlink_to(public / "other.json")
+    elif problem == "reserved":
+        (root / "_furatena").mkdir()
+        (root / "_furatena/index.md").write_text("Authored page")
+    elif problem == "stale-child":
+        (root / "_index.md").write_text("[AI](/manual/llms.txt)")
+        (public / "llms/docs.txt").write_bytes(b"## Corrupt\n")
+    elif problem == "unlisted-asset":
+        (root / "_index.md").write_text("![Logo](/manual/static/a%20b.svg)")
+        data["artifacts"] = [item for item in data["artifacts"] if item["path"] != "static/a b.svg"]
+    path.write_text(json.dumps(data))
+    result = checked(provider, "--bundle")
+    assert result.returncode in (1, 2) and not out.exists()
+    assert "unrecognized arguments" not in result.stderr
+
+
+def test_reserved_bundle_index_cannot_be_a_directory(provider):
+    root, public, out = provider
+    name = "index.md/data.json"
+    (root / "_index.md").write_text(f"[Data](/manual/{name})")
+    (public / name).parent.mkdir()
+    (public / name).write_bytes(b"{}")
+    path = public / "export.manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["artifacts"].append(record(name, b"{}"))
+    path.write_text(json.dumps(manifest))
+    result = checked(provider, "--bundle")
+    assert result.returncode == 1 and "reserved" in result.stderr
+    assert not out.exists()

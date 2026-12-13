@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: lbliii/furatena
-          ref: bb0aaecc403d1c12148bcb3eead35178f7b970d9
+          ref: 1a915c638c4b3b623b25a6f9278402c628c2cadc
           path: .provider
           persist-credentials: false
       - uses: astral-sh/setup-uv@v7

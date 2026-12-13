@@ -182,15 +182,39 @@ changes again before writing. Any warning blocks the whole export.
 
 A second Markdown reader finds links in the converted pages. The helper checks
 heading fragments against Furatena’s Markdown IDs and, with `--public`, the
-actual HTML IDs too. Rooted links to generated files require a matching static
-artifact and byte count. JSON must parse. Static assets under `/static/` are
-checked separately because the theme copies them outside the manifest.
-These checks use local files only. They do not prove that a same-size file is
-current. Always supply the fresh build for this edition.
+actual HTML IDs too. Generated files and mounted assets must match the byte
+count and SHA-256 fingerprint in the trusted static export manifest. JSON must
+parse. If the manifest predates content hashes, rebuild with `fura export --fresh`.
+Use the original output for the selected edition, before any hosting rewrites.
+Hashes catch changed bytes, including same-size substitutions. A matching old
+manifest and old files can still be out of date.
 
-The review tree still includes nonpublic sources. Keep it private. Generated
-links keep their site paths, queries and fragments. Host those endpoints with
-the new site or replace those links before taking the Markdown offline.
+### Bundle generated files for offline reading
+
+Pass `--bundle` to copy the verified files that the exported pages link to.
+The default keeps the published URLs.
+
+```sh
+python scripts/export_furatena.py site/content --mount manual --edition current \
+  --base-path /manual --public site/public --bundle -o offline
+```
+
+Move the whole output directory together. For example, a link from
+`docs/setup.md` to `/manual/catalog.json?view=all#pages` now opens
+`../_furatena/catalog.json?view=all#pages`. The query and fragment remain in
+the link. The file contains the static response, with no server to run a query.
+
+The helper reserves `_furatena/` for generated files. Its `index.md` links to
+each local copy, including the mount indexes listed in `llms.txt`. Copied
+payloads keep their exact bytes, so URLs inside JSON, inventory and text files
+still refer to the publisher. External sites and unrelated assets are outside
+the bundle. No network access is needed for the conversion.
+
+When the directory exists, verify the copies after moving them on macOS with
+`cd offline/_furatena && shasum -a 256 -c SHA256SUMS`. On Linux use
+`sha256sum -c SHA256SUMS` in that directory. Review the output privately.
+The tree still includes nonpublic source pages, and generated catalogs can
+contain content from other public mounts.
 
 ### Generate snapshots from a local Furatena mount
 
