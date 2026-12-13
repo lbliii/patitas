@@ -162,6 +162,101 @@ page share one value. Duplicate JSON keys at either level are errors, even when
 the values agree. Review destinations and refresh snapshots when the catalog
 changes. Keep the original sources for editing or re-export.
 
+### Run the cross-repository export check
+
+From a Patitas checkout with Git, uv and network access, run the same check
+as the Portable Markdown workflow.
+
+```sh
+uv run --python 3.14t --group dev python scripts/check_stack_exports.py
+```
+
+The check combines this Patitas checkout with the nine public revisions in
+`scripts/export_repositories.json`. To test a Furatena change, append
+`--furatena ../furatena`. That option uses the checkout’s committed HEAD.
+When updating the publisher pin, also update the provider test checkout in
+`.github/workflows/portable-markdown.yml`. Review the revisions before
+running them. The job installs Furatena’s locked dependencies, including
+the optional legacy assets for an existing logo, and reads the configured
+Python documentation inventory.
+
+The job exports tracked READMEs, internal guides and site content in temporary
+directories. It checks source coverage, fenced code, snapshot freshness and
+hosted Markdown. Chirp, Kida, Pounce and Furatena also exercise fresh static
+builds. Furatena’s bundled Chirp content gets its own build. Each pair of builds
+must agree on the export manifest and produce byte-identical offline bundles.
+The workflow uploads no generated docs. A pin change brings new downstream
+content into the check.
+
+### Check a Furatena export in one pass
+
+Use the checkout helper with the Patitas development dependencies and the matching
+Furatena checkout on the Python path. Run both tools with the same interpreter,
+installed packages and checkout revisions. When the site links to generated
+files, provide its trusted local application alongside the original build.
+For reproducible checkouts, choose one Unix timestamp for the release and
+keep `SOURCE_DATE_EPOCH` set to that value in both commands.
+
+```sh
+export PYTHONPATH="$PWD/src:${PYTHONPATH:-}"
+export SOURCE_DATE_EPOCH=1700000000
+fura --app-root site export --fresh --base-path /manual --base-url https://example.org/manual
+python scripts/export_furatena.py site/content --mount manual --edition current \
+  --base-path /manual --app-root site --public site/public --snapshots snapshots -o review
+```
+
+The helper regenerates snapshots in memory. Omit `--snapshots` to use the fresh
+values directly. Supply it to require a byte-for-byte match with a reviewed
+bundle, including the mount, edition and source digest. Pass the same
+`--glossary` used when preparing the bundle. The helper checks for source
+changes again before writing. Any warning blocks the whole export.
+
+A second Markdown reader finds links in the converted pages. The helper checks
+heading fragments against Furatena’s Markdown IDs and, with `--public`, the
+actual HTML IDs too. Generated files and mounted assets must match the byte
+count and SHA-256 fingerprint in the trusted static export manifest. JSON must
+parse. If the manifest predates content hashes, rebuild with `fura export --fresh`.
+Use the original output for the selected edition, before any hosting rewrites.
+Hashes catch changed bytes, including same-size substitutions. With `--public`,
+`--app-root` is required. The helper checks the selected mount against the
+Markdown source and recomputes Furatena’s fingerprints for local content,
+autodoc inputs, configuration, theme, inventory caches, dependency files,
+renderer packages and build options. An internally consistent older build
+fails when those inputs differ. A missing fingerprint also blocks output.
+
+This check supports standard local filesystem apps built with a fresh,
+non-incremental export. Cached, managed and remote builds need a different
+source of trust. Keep the application and manifest trusted. An old checkout
+paired with its own old build still matches, and the fingerprints do not
+authenticate the publisher. The snapshot-only workflow needs neither flag.
+
+### Bundle generated files for offline reading
+
+Pass `--bundle` to copy the verified files that the exported pages link to.
+The default keeps the published URLs.
+
+```sh
+python scripts/export_furatena.py site/content --mount manual --edition current \
+  --base-path /manual --app-root site --public site/public --bundle -o offline
+```
+
+Move the whole output directory together. For example, a link from
+`docs/setup.md` to `/manual/catalog.json?view=all#pages` now opens
+`../_furatena/catalog.json?view=all#pages`. The query and fragment remain in
+the link. The file contains the static response, with no server to run a query.
+
+The helper reserves `_furatena/` for generated files. Its `index.md` links to
+each local copy, including the mount indexes listed in `llms.txt`. Copied
+payloads keep their exact bytes, so URLs inside JSON, inventory and text files
+still refer to the publisher. External sites and unrelated assets are outside
+the bundle. No network access is needed for the conversion.
+
+When the directory exists, verify the copies after moving them on macOS with
+`cd offline/_furatena && shasum -a 256 -c SHA256SUMS`. On Linux use
+`sha256sum -c SHA256SUMS` in that directory. Review the output privately.
+The tree still includes nonpublic source pages, and generated catalogs can
+contain content from other public mounts.
+
 ### Generate snapshots from a local Furatena mount
 
 The checkout helper reads one trusted Markdown content root for one edition.

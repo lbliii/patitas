@@ -2,6 +2,7 @@ name: Portable Markdown
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main]
   workflow_dispatch:
@@ -14,6 +15,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  stack:
+    name: Cross-repository export
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHON_GIL: "0"
+      FURA_WORKERS: "3"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14t"
+          enable-cache: false
+      - run: uv run --python 3.14t --group dev python scripts/check_stack_exports.py
+
   export:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -35,3 +53,36 @@ jobs:
         run: |
           uv run --no-sync python -m patitas.export examples/directives/portable.md --strict -o "$RUNNER_TEMP/example.md"
           uv run --no-sync python scripts/export_repository.py . --strict -o "$RUNNER_TEMP/guides"
+
+  furatena:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: lbliii/furatena
+          ref: 7ca9d62b4f78a645bc31927da8fb429113ec74ec
+          path: .provider
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14t"
+      - name: Install the isolated publisher and Patitas test dependencies
+        run: |
+          uv sync --group dev
+          uv sync --project .provider --python 3.14t --locked --no-dev
+      - name: Recompute the reviewed snapshots and check the real site
+        env:
+          PYTHON_GIL: "0"
+        run: |
+          provider=$(.provider/.venv/bin/python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
+          export PYTHONPATH="$PWD/src:$PWD/.provider/src:$provider"
+          .venv/bin/python -c "import furatena"
+          .venv/bin/python -m pytest -q --tb=short tests/test_furatena_export.py tests/test_export_snapshots.py
+          .venv/bin/python scripts/export_snapshots.py site/content --mount patitas --edition current --strict -o "$RUNNER_TEMP/snapshots"
+          diff -u tests/fixtures/portable/site-resolutions.json "$RUNNER_TEMP/snapshots/resolutions.json"
+          .venv/bin/python scripts/export_furatena.py site/content --mount patitas --edition current --base-path /patitas \
+            --snapshots "$RUNNER_TEMP/snapshots" -o "$RUNNER_TEMP/checked"
