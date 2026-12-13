@@ -13,8 +13,9 @@ pytest tests/test_commonmark_spec.py -k "Emphasis" -m commonmark
 # Run single example
 pytest tests/test_commonmark_spec.py -k "example_042" -m commonmark
 
-Baseline Tracking:
-The baseline pass rate is tracked in this file. Update after each sprint.
+Exercise the low-level parser and both default public entry points. Only generated
+heading IDs may differ from the expected HTML. The broader comparison helpers in
+this module remain for the GFM and differential suites.
 """
 
 import json
@@ -24,18 +25,16 @@ from typing import Any
 
 import pytest
 
+from patitas import Markdown, parse, render
+from patitas.nodes import Document, SourceLocation
+from patitas.parser import Parser
+from patitas.renderers.html import HtmlRenderer
+
 # Load the CommonMark spec
 SPEC_PATH = Path(__file__).parent / "fixtures" / "commonmark_spec_0_31_2.json"
 
 
-def _load_spec() -> list[dict[str, Any]]:
-    """Load spec tests, returning empty list if fixture not found."""
-    if not SPEC_PATH.exists():
-        return []
-    return json.loads(SPEC_PATH.read_text())
-
-
-SPEC_TESTS: list[dict[str, Any]] = _load_spec()
+SPEC_TESTS: list[dict[str, Any]] = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
 
 
 def normalize_html(html_string: str) -> str:
@@ -107,91 +106,30 @@ def normalize_for_comparison(expected: str, actual: str) -> tuple[str, str]:
     return expected, actual
 
 
-# Track which sections have known issues - skip entire sections
-KNOWN_ISSUES: dict[str, str] = {
-    # Add sections with known issues here
-}
-
-# Track specific examples that are expected to fail
-XFAIL_EXAMPLES: dict[int, str] = {
-    # Add specific example numbers with known issues here
-}
-
-
-def pytest_generate_tests(metafunc: Any) -> None:
-    """Generate test parameters from spec examples."""
-    if "example" in metafunc.fixturenames:
-        if not SPEC_TESTS:
-            metafunc.parametrize("example", [{}], ids=["no_spec_found"])
-            return
-        ids = [
-            f"example_{ex['example']:03d}_{ex['section'].replace(' ', '_')}" for ex in SPEC_TESTS
-        ]
-        metafunc.parametrize("example", SPEC_TESTS, ids=ids)
-
-
 @pytest.mark.commonmark
-class TestCommonMarkSpec:
-    """Official CommonMark 0.31.2 specification tests."""
+@pytest.mark.parametrize(
+    "example",
+    SPEC_TESTS,
+    ids=[f"example_{ex['example']:03d}_{ex['section'].replace(' ', '_')}" for ex in SPEC_TESTS],
+)
+def test_commonmark_example(example: dict[str, Any]) -> None:
+    """Keep default public rendering in lockstep with the CommonMark baseline."""
+    source = example["markdown"]
+    location = SourceLocation(
+        lineno=1, col_offset=1, offset=0, end_offset=len(source), source_file=None
+    )
+    doc = Document(location=location, children=tuple(Parser(source).parse()))
+    actual = HtmlRenderer(source=source).render(doc)
 
-    def test_commonmark_example(self, example: dict[str, Any]) -> None:
-        """Test a single CommonMark spec example.
+    # Allow Patitas' heading anchors without masking changes to code whitespace,
+    # entities, raw HTML, or any other attributes.
+    expected = example["html"]
+    if actual != expected:
+        without_ids = re.sub(r'<(h[1-6]) id="[^"]*">', r"<\1>", actual)
+        assert without_ids == expected, f"Markdown input: {source!r}"
 
-        Args:
-            example: Dict with 'markdown', 'html', 'example', 'section' keys
-        """
-        if not example:
-            pytest.skip("CommonMark spec fixture not found")
-
-        # Import here to avoid import errors if parser not fully implemented
-        try:
-            from patitas.nodes import Document, SourceLocation
-            from patitas.parser import Parser
-            from patitas.renderers.html import HtmlRenderer
-        except ImportError as e:
-            pytest.skip(f"Parser not fully implemented: {e}")
-
-        markdown = example["markdown"]
-        expected_html = example["html"]
-        example_num = example["example"]
-        section = example["section"]
-
-        # Check for known issues at section level
-        if section in KNOWN_ISSUES:
-            pytest.skip(f"Section '{section}': {KNOWN_ISSUES[section]}")
-
-        # Check for specific xfail examples
-        if example_num in XFAIL_EXAMPLES:
-            pytest.xfail(XFAIL_EXAMPLES[example_num])
-
-        # Parse and render
-        try:
-            parser = Parser(markdown)
-            blocks = parser.parse()
-            # Wrap blocks in a Document node (as Markdown.parse() does)
-            loc = SourceLocation(
-                lineno=1,
-                col_offset=1,
-                offset=0,
-                end_offset=len(markdown),
-                source_file=None,
-            )
-            doc = Document(location=loc, children=tuple(blocks))
-            renderer = HtmlRenderer(source=markdown)
-            actual_html = renderer.render(doc)
-        except Exception as e:
-            pytest.fail(f"Parser/renderer error: {e}")
-
-        expected_norm, actual_norm = normalize_for_comparison(expected_html, actual_html)
-
-        assert actual_norm == expected_norm, (
-            f"\n\nExample {example_num} ({section}) failed:\n"
-            f"\n--- Markdown ---\n{markdown!r}\n"
-            f"\n--- Expected ---\n{expected_html!r}\n"
-            f"\n--- Actual ---\n{actual_html!r}\n"
-            f"\n--- Expected (normalized) ---\n{expected_norm!r}\n"
-            f"\n--- Actual (normalized) ---\n{actual_norm!r}\n"
-        )
+    assert Markdown()(source) == actual
+    assert render(parse(source), source=source) == actual
 
 
 @pytest.mark.commonmark
@@ -211,8 +149,6 @@ class TestSpecSections:
 
     def test_section_count(self, section_examples: dict[str, list[dict[str, Any]]]) -> None:
         """Verify we have all expected sections."""
-        if not SPEC_TESTS:
-            pytest.skip("CommonMark spec fixture not found")
 
         # Core sections from the spec
         core_sections = {
@@ -252,14 +188,10 @@ class TestBaseline:
 
     def test_total_examples(self) -> None:
         """Verify we have all 652 spec examples."""
-        if not SPEC_TESTS:
-            pytest.skip("CommonMark spec fixture not found")
-        assert len(SPEC_TESTS) == 652, f"Expected 652 examples, got {len(SPEC_TESTS)}"
+        assert [ex["example"] for ex in SPEC_TESTS] == list(range(1, 653))
 
     def test_example_structure(self) -> None:
         """Verify example structure is correct."""
-        if not SPEC_TESTS:
-            pytest.skip("CommonMark spec fixture not found")
         for ex in SPEC_TESTS:
             assert "markdown" in ex
             assert "html" in ex
