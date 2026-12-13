@@ -92,4 +92,4 @@ python -m patitas.export examples/directives/compact.md --strict
 
 The exporter retains linked titles, descriptions, badge text, numbered step labels, all
 tab bodies and literal code. Icons, layout and interaction are presentation.
-Keep the original for editing. See [CommonMark export](../export).
+Keep the original for editing. See [CommonMark export](../export/).
