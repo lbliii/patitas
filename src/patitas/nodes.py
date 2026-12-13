@@ -174,7 +174,7 @@ class Role(Node):
     """Inline role (MyST syntax).
 
     Markdown: {role}`content`
-    Example: {ref}`target`, {kbd}`Ctrl+C`
+    Example: `` {ref}`target` ``, `` {kbd}`Ctrl+C` ``
 
     """
 
@@ -216,8 +216,13 @@ class Math(Node):
 class FootnoteRef(Node):
     """Footnote reference.
 
-    Markdown: [^1] or [^note]
-    HTML: <sup><a href="#fn-1">1</a></sup>
+    Markdown: `[^1]` or `[^note]`
+
+    HTML:
+
+    ```html
+    <sup><a href="#fn-1">1</a></sup>
+    ```
 
     """
 
@@ -513,7 +518,7 @@ class MathBlock(Node):
 class FootnoteDef(Node):
     """Footnote definition.
 
-    Markdown: [^1]: Footnote content here.
+    Markdown: `[^1]: Footnote content here.`
     HTML: (rendered in footnotes section)
 
     """
