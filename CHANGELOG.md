@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A Furatena checkout helper rebuilds snapshots, checks heading links and verifies
+  generated endpoints against a local static export before writing Markdown.
+
 - Git checkout helper for reviewing converted READMEs and internal guides
   while preserving links to tracked examples, source trees and project files.
 - Offline checkout helper to generate and verify CommonMark snapshots for

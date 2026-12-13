@@ -289,6 +289,13 @@ def build(root: Path, mount: str, edition: str, glossary: Path | None = None):
     return {"resolutions.json": resolutions, "manifest.json": manifest}
 
 
+def encode_bundle(bundle):
+    return {
+        name: (json.dumps(obj, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
+        for name, obj in bundle.items()
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
@@ -307,10 +314,7 @@ def main() -> int:
             print(message, file=sys.stderr)
         if pending and args.strict:
             return 1
-        files = {
-            name: (json.dumps(obj, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
-            for name, obj in bundle.items()
-        }
+        files = encode_bundle(bundle)
         if args.check:
             if any((args.check / name).read_bytes() != data for name, data in files.items()):
                 print("stale or mismatched snapshot bundle", file=sys.stderr)

@@ -162,6 +162,36 @@ page share one value. Duplicate JSON keys at either level are errors, even when
 the values agree. Review destinations and refresh snapshots when the catalog
 changes. Keep the original sources for editing or re-export.
 
+### Check a Furatena export in one pass
+
+Use the checkout helper with the Patitas development dependencies and the matching
+Furatena checkout on the Python path. Run a fresh Furatena static export first
+when the site links to generated files. Keep its original export manifest.
+
+```sh
+export PYTHONPATH="$PWD/src"
+python scripts/export_furatena.py site/content --mount manual --edition current \
+  --base-path /manual --public site/public --snapshots snapshots -o review
+```
+
+The helper regenerates snapshots in memory. Omit `--snapshots` to use the fresh
+values directly. Supply it to require a byte-for-byte match with a reviewed
+bundle, including the mount, edition and source digest. Pass the same
+`--glossary` used when preparing the bundle. The helper checks for source
+changes again before writing. Any warning blocks the whole export.
+
+A second Markdown reader finds links in the converted pages. The helper checks
+heading fragments against Furatena’s Markdown IDs and, with `--public`, the
+actual HTML IDs too. Rooted links to generated files require a matching static
+artifact and byte count. JSON must parse. Static assets under `/static/` are
+checked separately because the theme copies them outside the manifest.
+These checks use local files only. They do not prove that a same-size file is
+current. Always supply the fresh build for this edition.
+
+The review tree still includes nonpublic sources. Keep it private. Generated
+links keep their site paths, queries and fragments. Host those endpoints with
+the new site or replace those links before taking the Markdown offline.
+
 ### Generate snapshots from a local Furatena mount
 
 The checkout helper reads one trusted Markdown content root for one edition.
