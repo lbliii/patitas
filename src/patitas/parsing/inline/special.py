@@ -232,7 +232,7 @@ class SpecialInlineMixin:
         Returns (Link, new_position) or None if not an autolink.
 
         Per CommonMark 6.7:
-        - URI autolinks: <scheme:...> where scheme is [a-zA-Z][a-zA-Z0-9+.-]{1,31}
+        - URI autolinks: `<scheme:...>` where scheme is [a-zA-Z][a-zA-Z0-9+.-]{1,31}
         - Email autolinks: <local@domain> (no backslashes allowed)
         """
         if text[pos] != "<":

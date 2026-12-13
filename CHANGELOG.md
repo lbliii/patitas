@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Furatena checkout helper rebuilds snapshots, checks heading links and verifies
   generated endpoints against a local static export before writing Markdown.
 
+### Fixed
+
+- Keep explicit directives working with host registries that predate compact
+  groups. Restore the HTML homepage, guide indexes and dated release notes
+  on the Patitas documentation site.
+
 ## [0.5.0] - 2026-12-13
 
 ### Added

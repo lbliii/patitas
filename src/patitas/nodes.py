@@ -103,8 +103,8 @@ class Strong(Node):
 class Link(Node):
     """Hyperlink.
 
-    Markdown: [text](url "title") or [text][ref]
-    HTML: <a href="url" title="title">text</a>
+    Markdown: `[text](url "title")` or `[text][ref]`
+    HTML: `<a href="url" title="title">text</a>`
 
     """
 
@@ -117,8 +117,8 @@ class Link(Node):
 class Image(Node):
     """Image.
 
-    Markdown: ![alt](url "title")
-    HTML: <img src="url" alt="alt" title="title">
+    Markdown: `![alt](url "title")`
+    HTML: `<img src="url" alt="alt" title="title">`
 
     """
 

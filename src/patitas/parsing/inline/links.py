@@ -553,7 +553,7 @@ class LinkParsingMixin:
         """Try to parse a link at position.
 
         Handles:
-        - [text](url) - inline link
+        - `[text](url)` - inline link
         - [text][ref] - full reference link
         - [text][] - collapsed reference link
         - [ref] - shortcut reference link
@@ -641,7 +641,7 @@ class LinkParsingMixin:
         """Try to parse an image at position.
 
         Handles:
-        - ![alt](url) - inline image
+        - `![alt](url)` - inline image
         - ![alt][ref] - full reference image
         - ![alt][] - collapsed reference image
         - ![alt] - shortcut reference image

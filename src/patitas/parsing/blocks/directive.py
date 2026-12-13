@@ -161,7 +161,8 @@ class DirectiveParsingMixin:
             preserves_raw_content = handler.preserves_raw_content
 
         registry = self._directive_registry
-        custom_group = registry is not None and name in registry.compact_groups
+        # Older host registries only implement get() and never opt into compact syntax.
+        custom_group = name in getattr(registry, "compact_groups", ())
         labels: dict[int, str] | None = {} if custom_group and name != "cards" else None
 
         # Push onto stack before parsing children
