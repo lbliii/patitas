@@ -8,6 +8,16 @@ from pathlib import Path
 from patitas._commonmark import _Export
 
 
+def _unique_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    """Reject ambiguous document paths and block keys before JSON discards them."""
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate key in resolutions")
+        result[key] = value
+    return result
+
+
 def _main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, help="UTF-8 Markdown file, directory, or - for stdin")
@@ -54,7 +64,9 @@ def _main() -> int:
         pages = set(files) if tree else set()
         snapshots = {}
         if args.resolutions:
-            snapshots = json.loads(args.resolutions.read_text(encoding="utf-8"))
+            snapshots = json.loads(
+                args.resolutions.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys
+            )
             if not isinstance(snapshots, dict) or not all(
                 isinstance(items, dict)
                 and all(isinstance(value, str) and value.strip() for value in items.values())
