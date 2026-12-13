@@ -2,6 +2,7 @@ name: Portable Markdown
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main]
   workflow_dispatch:
@@ -14,6 +15,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  stack:
+    name: Cross-repository export
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHON_GIL: "0"
+      FURA_WORKERS: "3"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14t"
+          enable-cache: false
+      - run: uv run --python 3.14t --group dev python scripts/check_stack_exports.py
+
   export:
     runs-on: ubuntu-latest
     timeout-minutes: 10

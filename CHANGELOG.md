@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Check Markdown exports against the reviewed documentation corpus across ten repositories in CI.
+
 - Verify local build provenance before using Furatena output. Pass `--app-root`
   with `--public` and regenerate older manifests with `fura export --fresh`.
 
