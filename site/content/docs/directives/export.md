@@ -162,6 +162,32 @@ page share one value. Duplicate JSON keys at either level are errors, even when
 the values agree. Review destinations and refresh snapshots when the catalog
 changes. Keep the original sources for editing or re-export.
 
+### Run the cross-repository export check
+
+From a Patitas checkout with Git, uv and network access, run the same check
+as the Portable Markdown workflow.
+
+```sh
+uv run --python 3.14t --group dev python scripts/check_stack_exports.py
+```
+
+The check combines this Patitas checkout with the nine public revisions in
+`scripts/export_repositories.json`. To test a Furatena change, append
+`--furatena ../furatena`. That option uses the checkout’s committed HEAD.
+When updating the publisher pin, also update the provider test checkout in
+`.github/workflows/portable-markdown.yml`. Review the revisions before
+running them. The job installs Furatena’s locked dependencies, including
+the optional legacy assets for an existing logo, and reads the configured
+Python documentation inventory.
+
+The job exports tracked READMEs, internal guides and site content in temporary
+directories. It checks source coverage, fenced code, snapshot freshness and
+hosted Markdown. Chirp, Kida, Pounce and Furatena also exercise fresh static
+builds. Furatena’s bundled Chirp content gets its own build. Each pair of builds
+must agree on the export manifest and produce byte-identical offline bundles.
+The workflow uploads no generated docs. A pin change brings new downstream
+content into the check.
+
 ### Check a Furatena export in one pass
 
 Use the checkout helper with the Patitas development dependencies and the matching
