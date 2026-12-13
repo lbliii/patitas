@@ -35,7 +35,7 @@ class DirectiveRegistry:
         Safe to share across threads.
     """
 
-    __slots__ = ("_by_name", "_by_token_type", "_handlers")
+    __slots__ = ("_by_name", "_by_token_type", "_compact_groups", "_handlers")
 
     _handlers: tuple[DirectiveHandler, ...]
     _by_name: Mapping[str, DirectiveHandler]
@@ -46,15 +46,23 @@ class DirectiveRegistry:
         handlers: tuple[DirectiveHandler, ...],
         by_name: dict[str, DirectiveHandler],
         by_token_type: dict[str, DirectiveHandler],
+        *,
+        compact_groups: frozenset[str] = frozenset(),
     ) -> None:
         """Initialize registry with pre-built mappings.
 
         Use DirectiveRegistryBuilder to create instances.
         """
         self._handlers = handlers
+        self._compact_groups = frozenset(compact_groups)
         # Wrap in MappingProxyType for true immutability
         self._by_name = MappingProxyType(by_name)
         self._by_token_type = MappingProxyType(by_token_type)
+
+    @property
+    def compact_groups(self) -> frozenset[str]:
+        """Groups that opt into compact syntax with native child handlers."""
+        return self._compact_groups
 
     def get(self, name: str) -> DirectiveHandler | None:
         """Get handler for directive name.
@@ -172,13 +180,23 @@ class DirectiveRegistryBuilder:
             self.register(handler)
         return self
 
-    def build(self) -> DirectiveRegistry:
+    def build(self, *, compact_groups: tuple[str, ...] = ()) -> DirectiveRegistry:
         """Build immutable registry from registered handlers.
 
-        Returns:
-            Immutable DirectiveRegistry
+        Pass group names to opt in to linked cards and heading-based steps or tabs.
+        Each child must accept parsed blocks and the corresponding directive options.
+        Invalid compact input raises DirectiveContractError before parent validation.
         """
+        required = {"cards": "card", "steps": "step", "tabs": "tab-item", "tab-set": "tab-item"}
+        for name in compact_groups:
+            if name not in required:
+                raise ValueError(f"Unsupported compact group {name!r}")
+            for key in (name, required[name]):
+                handler = self._by_name.get(key)
+                if handler is None or getattr(handler, "preserves_raw_content", False):
+                    raise ValueError(f"Compact {name!r} requires a parsed {key!r} handler")
         return DirectiveRegistry(
+            compact_groups=frozenset(compact_groups),
             handlers=tuple(self._handlers),
             by_name=dict(self._by_name),
             by_token_type=dict(self._by_token_type),
@@ -277,3 +295,26 @@ def create_registry_with_defaults() -> DirectiveRegistryBuilder:
     builder.register(TabItemDirective())
 
     return builder
+
+
+def _registry_for_profile(profile: str | None) -> DirectiveRegistry:
+    return _documentation_registry() if profile == "patitas" else create_default_registry()
+
+
+_DOC_REGISTRY: DirectiveRegistry | None = None
+
+
+def _documentation_registry() -> DirectiveRegistry:
+    """Extend only the opt-in registry, leaving existing consumers and overrides alone."""
+    global _DOC_REGISTRY
+    if _DOC_REGISTRY is not None:
+        return _DOC_REGISTRY
+    from patitas.directives.builtins.cards import Card, Cards
+    from patitas.directives.builtins.grouping import CodeTabs, Step, Steps
+
+    with _REGISTRY_LOCK:
+        if _DOC_REGISTRY is None:
+            builder = create_registry_with_defaults()
+            builder.register_all([Card(), Cards(), Steps(), Step(), CodeTabs()])
+            _DOC_REGISTRY = builder.build()
+        return _DOC_REGISTRY

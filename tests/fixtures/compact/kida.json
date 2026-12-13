@@ -1,0 +1,61 @@
+{
+  "repo": "kida",
+  "revision": "d291b81ad10bcf3ff5f9656eeb745c3c215ab869",
+  "path": "site/content/docs/_index.md",
+  "start": 35,
+  "end": 70,
+  "old": ":::{cards}\n:columns: 2\n:gap: medium\n\n:::{card} Build Typed Components\n:icon: layers\n:link: /docs/usage/components/\n:description: Defs, slots, scoped state, and static call-site validation\n:badge: Core\n:::{/card}\n\n:::{card} Get Started\n:icon: arrow-clockwise\n:link: ./get-started/\n:description: Install Kida and render your first component\n:::{/card}\n\n:::{card} Kida vs Jinja2 Macros\n:icon: sidebar\n:link: /docs/tutorials/component-comparison/\n:description: Compare typed props, named slots, scoping, and validation\n:::{/card}\n\n:::{card} Learning Tracks\n:icon: book\n:link: /tracks/\n:description: Goal-oriented journeys — Jinja2 migration, Chirp + Kida, framework integration\n:::{/card}\n\n:::{card} API Reference\n:icon: bookmark\n:link: ./reference/api/\n:description: Complete API documentation with examples\n:::{/card}\n\n:::{/cards}",
+  "id": "kida",
+  "title": "Kida · Five linked cards",
+  "verdict": "Try first",
+  "focus": "Keep badge text and exact destinations.",
+  "new": ":::{cards}\n:columns: 2\n:gap: medium\n\n- [Build Typed Components](/docs/usage/components/) {icon=layers badge=Core description=\"Defs, slots, scoped state, and static call-site validation\"}\n\n- [Get Started](./get-started/) {icon=arrow-clockwise description=\"Install Kida and render your first component\"}\n\n- [Kida vs Jinja2 Macros](/docs/tutorials/component-comparison/) {icon=sidebar description=\"Compare typed props, named slots, scoping, and validation\"}\n\n- [Learning Tracks](/tracks/) {icon=book description=\"Goal-oriented journeys — Jinja2 migration, Chirp + Kida, framework integration\"}\n\n- [API Reference](./reference/api/) {icon=bookmark description=\"Complete API documentation with examples\"}\n:::",
+  "portable": "- [Build Typed Components](/docs/usage/components/) **Core**\n  Defs, slots, scoped state, and static call-site validation\n\n- [Get Started](./get-started/)\n  Install Kida and render your first component\n\n- [Kida vs Jinja2 Macros](/docs/tutorials/component-comparison/)\n  Compare typed props, named slots, scoping, and validation\n\n- [Learning Tracks](/tracks/)\n  Goal-oriented journeys — Jinja2 migration, Chirp + Kida, framework integration\n\n- [API Reference](./reference/api/)\n  Complete API documentation with examples",
+  "meaning": {
+    "columns": 2,
+    "gap": "medium",
+    "cards": [
+      {
+        "label": "Build Typed Components",
+        "href": "/docs/usage/components/",
+        "icon": "layers",
+        "badge": "Core",
+        "description": "Defs, slots, scoped state, and static call-site validation"
+      },
+      {
+        "label": "Get Started",
+        "href": "./get-started/",
+        "icon": "arrow-clockwise",
+        "badge": null,
+        "description": "Install Kida and render your first component"
+      },
+      {
+        "label": "Kida vs Jinja2 Macros",
+        "href": "/docs/tutorials/component-comparison/",
+        "icon": "sidebar",
+        "badge": null,
+        "description": "Compare typed props, named slots, scoping, and validation"
+      },
+      {
+        "label": "Learning Tracks",
+        "href": "/tracks/",
+        "icon": "book",
+        "badge": null,
+        "description": "Goal-oriented journeys — Jinja2 migration, Chirp + Kida, framework integration"
+      },
+      {
+        "label": "API Reference",
+        "href": "./reference/api/",
+        "icon": "bookmark",
+        "badge": null,
+        "description": "Complete API documentation with examples"
+      }
+    ]
+  },
+  "edit": {
+    "old": ":::{cards}\n:columns: 2\n:gap: medium\n\n:::{card} Build Typed Components\n:icon: layers\n:link: /docs/usage/components/\n:description: Defs, slots, scoped state, and static call-site validation\n:badge: Core\n:::{/card}\n\n:::{card} Get Started\n:icon: arrow-clockwise\n:link: ./reference/api/\n:description: Install Kida and render your first component\n:::{/card}\n\n:::{card} Kida vs Jinja2 Macros\n:icon: sidebar\n:link: /docs/tutorials/component-comparison/\n:description: Compare typed props, named slots, scoping, and validation\n:::{/card}\n\n:::{card} Learning Tracks\n:icon: book\n:link: /tracks/\n:description: Goal-oriented journeys — Jinja2 migration, Chirp + Kida, framework integration\n:::{/card}\n\n:::{card} API Reference\n:icon: bookmark\n:link: ./reference/api/\n:description: Complete API documentation with examples\n:::{/card}\n\n:::{/cards}",
+    "new": ":::{cards}\n:columns: 2\n:gap: medium\n\n- [Build Typed Components](/docs/usage/components/) {icon=layers badge=Core description=\"Defs, slots, scoped state, and static call-site validation\"}\n\n- [Get Started](./reference/api/) {icon=arrow-clockwise description=\"Install Kida and render your first component\"}\n\n- [Kida vs Jinja2 Macros](/docs/tutorials/component-comparison/) {icon=sidebar description=\"Compare typed props, named slots, scoping, and validation\"}\n\n- [Learning Tracks](/tracks/) {icon=book description=\"Goal-oriented journeys — Jinja2 migration, Chirp + Kida, framework integration\"}\n\n- [API Reference](./reference/api/) {icon=bookmark description=\"Complete API documentation with examples\"}\n:::",
+    "answer": "Get Started now points to the API reference. The label and icon did not change."
+  },
+  "source": "kida/site/content/docs/_index.md L35–70"
+}

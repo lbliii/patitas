@@ -1,0 +1,37 @@
+{
+  "repo": "pounce",
+  "revision": "9b2436746c3829507853af37a218ccf456bb72d8",
+  "path": "site/content/docs/tutorials/migrate-from-uvicorn.md",
+  "start": 96,
+  "end": 125,
+  "old": ":::{steps}\n:::{step} Install Pounce\n\n```bash\nuv add bengal-pounce\n```\n\n:::{/step}\n:::{step} Replace the run command\n\n```bash\n# Before\nuvicorn myapp:app --host 0.0.0.0 --workers 4\n\n# After\npounce serve --app myapp:app --host 0.0.0.0 --workers 4\n```\n\n:::{/step}\n:::{step} Update Dockerfile / systemd\n\nUpdate deployment configs if applicable.\n\n:::{/step}\n:::{step} Test your application\n\nPounce serves standard ASGI, so any compliant app works without code changes.\n\n:::{/step}\n:::{/steps}",
+  "id": "pounce",
+  "title": "Pounce · Replacing Uvicorn",
+  "verdict": "Compare headings",
+  "focus": "The before and after commands share step 2. The shell comments are literal.",
+  "new": "::::{steps}\n1. Install Pounce\n\n   ```bash\n   uv add bengal-pounce\n   ```\n\n2. Replace the run command\n\n   ```bash\n   # Before\n   uvicorn myapp:app --host 0.0.0.0 --workers 4\n\n   # After\n   pounce serve --app myapp:app --host 0.0.0.0 --workers 4\n   ```\n\n3. Update Dockerfile / systemd\n\n   Update deployment configs if applicable.\n\n4. Test your application\n\n   Pounce serves standard ASGI, so any compliant app works without code changes.\n::::",
+  "portable": "1. **Install Pounce**\n\n   ```bash\n   uv add bengal-pounce\n   ```\n\n2. **Replace the run command**\n\n   ```bash\n   # Before\n   uvicorn myapp:app --host 0.0.0.0 --workers 4\n\n   # After\n   pounce serve --app myapp:app --host 0.0.0.0 --workers 4\n   ```\n\n3. **Update Dockerfile / systemd**\n\n   Update deployment configs if applicable.\n\n4. **Test your application**\n\n   Pounce serves standard ASGI, so any compliant app works without code changes.",
+  "meaning": {
+    "steps": [
+      [
+        "Install Pounce",
+        "\n```bash\nuv add bengal-pounce\n```\n"
+      ],
+      [
+        "Replace the run command",
+        "\n```bash\n# Before\nuvicorn myapp:app --host 0.0.0.0 --workers 4\n\n# After\npounce serve --app myapp:app --host 0.0.0.0 --workers 4\n```\n"
+      ],
+      [
+        "Update Dockerfile / systemd",
+        "\nUpdate deployment configs if applicable.\n"
+      ],
+      [
+        "Test your application",
+        "\nPounce serves standard ASGI, so any compliant app works without code changes.\n"
+      ]
+    ]
+  },
+  "alt": "::::{steps}\n### Install Pounce\n\n```bash\nuv add bengal-pounce\n```\n\n### Replace the run command\n\n```bash\n# Before\nuvicorn myapp:app --host 0.0.0.0 --workers 4\n\n# After\npounce serve --app myapp:app --host 0.0.0.0 --workers 4\n```\n\n### Update Dockerfile / systemd\n\nUpdate deployment configs if applicable.\n\n### Test your application\n\nPounce serves standard ASGI, so any compliant app works without code changes.\n::::{/steps}",
+  "headingExport": "### 1. Install Pounce\n\n```bash\nuv add bengal-pounce\n```\n\n### 2. Replace the run command\n\n```bash\n# Before\nuvicorn myapp:app --host 0.0.0.0 --workers 4\n\n# After\npounce serve --app myapp:app --host 0.0.0.0 --workers 4\n```\n\n### 3. Update Dockerfile / systemd\n\nUpdate deployment configs if applicable.\n\n### 4. Test your application\n\nPounce serves standard ASGI, so any compliant app works without code changes.",
+  "source": "pounce/site/content/docs/tutorials/migrate-from-uvicorn.md L96–125"
+}

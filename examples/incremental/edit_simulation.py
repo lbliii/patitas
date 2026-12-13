@@ -1,4 +1,4 @@
-"""Re-parse only what changed — O(change) not O(document)."""
+"""Edit an isolated paragraph and check block reuse."""
 
 from patitas import parse, parse_incremental
 
@@ -16,5 +16,9 @@ new_doc = parse_incremental(new_source, doc, edit_start, edit_end, new_length)
 print("Original document blocks:", len(doc.children))
 print("New document blocks:", len(new_doc.children))
 print()
-print("Second paragraph unchanged (same object?):", doc.children[2] is new_doc.children[2])
+# The longer replacement moves the following paragraph's source location.
+assert new_doc == parse(new_source)
+print("Heading reused:", doc.children[0] is new_doc.children[0])
 print("First paragraph changed:", doc.children[1] is not new_doc.children[1])
+shift = new_doc.children[2].location.offset - doc.children[2].location.offset
+print("Second paragraph shifted by", shift, "characters")

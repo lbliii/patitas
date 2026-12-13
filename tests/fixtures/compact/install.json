@@ -1,0 +1,40 @@
+{
+  "repo": "chirp",
+  "revision": "47f004f00d52618d42a23402e3c38805c950bce6",
+  "path": "site/content/docs/get-started/installation.md",
+  "start": 32,
+  "end": 49,
+  "old": "::::{code-tabs}\n:sync: install\n\n```bash title=\"uv\"\nuv add bengal-chirp\n```\n\n```bash title=\"pip\"\npip install bengal-chirp\n```\n\n```bash title=\"From source\"\ngit clone https://github.com/lbliii/chirp.git\ncd chirp\nuv sync --group dev\n```\n\n::::",
+  "id": "install",
+  "title": "Chirp · Synced installers",
+  "verdict": "Keep as written",
+  "focus": "Fence titles already name the tabs. Keep the install sync group.",
+  "new": "::::{code-tabs}\n:sync: install\n\n```bash title=\"uv\"\nuv add bengal-chirp\n```\n\n```bash title=\"pip\"\npip install bengal-chirp\n```\n\n```bash title=\"From source\"\ngit clone https://github.com/lbliii/chirp.git\ncd chirp\nuv sync --group dev\n```\n\n::::",
+  "portable": "**uv**\n\n```bash title=\"uv\"\nuv add bengal-chirp\n```\n\n**pip**\n\n```bash title=\"pip\"\npip install bengal-chirp\n```\n\n**From source**\n\n```bash title=\"From source\"\ngit clone https://github.com/lbliii/chirp.git\ncd chirp\nuv sync --group dev\n```",
+  "meaning": {
+    "sync": "install",
+    "codeTabs": [
+      [
+        "bash title=\"uv\"",
+        "uv",
+        "uv add bengal-chirp"
+      ],
+      [
+        "bash title=\"pip\"",
+        "pip",
+        "pip install bengal-chirp"
+      ],
+      [
+        "bash title=\"From source\"",
+        "From source",
+        "git clone https://github.com/lbliii/chirp.git\ncd chirp\nuv sync --group dev"
+      ]
+    ]
+  },
+  "edit": {
+    "old": "::::{code-tabs}\n:sync: install\n\n```bash title=\"uv\"\nuv add bengal-chirp\n```\n\n```bash title=\"pip\"\npip install bengal-chirp\n```\n\n```bash title=\"From source\"\ngit clone https://github.com/lbliii/chirp.git\ncd chirp\nuv sync --no-dev\n```\n\n::::",
+    "new": "::::{code-tabs}\n:sync: install\n\n```bash title=\"uv\"\nuv add bengal-chirp\n```\n\n```bash title=\"pip\"\npip install bengal-chirp\n```\n\n```bash title=\"From source\"\ngit clone https://github.com/lbliii/chirp.git\ncd chirp\nuv sync --no-dev\n```\n\n::::",
+    "answer": "Only From source changes. Its final command now excludes development dependencies."
+  },
+  "source": "chirp/site/content/docs/get-started/installation.md L32–49"
+}

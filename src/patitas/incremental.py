@@ -1,22 +1,9 @@
 """Incremental re-parsing for Patitas ASTs.
 
-When a user edits one paragraph, only that paragraph's region needs
-re-parsing.  This module accepts a previous Document AST plus the new
-source text and an edit range, then:
-
-1. Identifies which top-level blocks overlap the edit range.
-2. Determines the minimal region of source that must be re-parsed.
-3. Re-parses only that region.
-4. Splices the new blocks into the existing AST.
-
-The result is a new Document that is structurally and offset-wise
-equivalent to a full re-parse, computed in O(change) rather than
-O(document).  Re-parsed blocks have their full node tree (the top-level
-block ``location`` *and* every descendant inline/nested ``location``,
-plus ``FencedCode`` ``source_start``/``source_end``) shifted to absolute
-offsets, and blocks after the edit are shifted by the edit delta.  This
-keeps source maps, LSP positions, and diagnostics accurate without a
-full re-parse.
+For isolated paragraphs, headings and simple block quotes, reuse unaffected blocks
+and shift the edited subtree's offsets and line numbers. Cross-block edits,
+unknown or changed settings, and opaque handlers use the same configured
+parser on the entire source. Prefer Markdown.parse_incremental for editors.
 
 Custom registries:
     ``parse_incremental`` accepts ``directive_registry`` so the re-parsed
@@ -37,14 +24,15 @@ Thread Safety:
 
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import fields, replace
 from typing import TYPE_CHECKING
 
 from patitas.location import SourceLocation
-from patitas.nodes import Block, Document, FencedCode, Node
+from patitas.nodes import Block, BlockQuote, Document, FencedCode, Heading, List, Node, Paragraph
 
 if TYPE_CHECKING:
+    from patitas.config import _ParseSettings
     from patitas.directives.registry import DirectiveRegistry
 
 
@@ -55,6 +43,8 @@ def parse_incremental(
     edit_end: int,
     new_length: int,
     *,
+    profile: str | None = None,
+    plugins: list[str] | None = None,
     source_file: str | None = None,
     directive_registry: DirectiveRegistry | None = None,
 ) -> Document:
@@ -69,6 +59,8 @@ def parse_incremental(
         new_length: Length of the replacement text in the new source.
             The replaced region in new_source is
             ``new_source[edit_start : edit_start + new_length]``.
+        profile: Explicit syntax. If omitted, reuse a previous in-memory selection.
+        plugins: Override previous plugins (an explicit profile starts with none).
         source_file: Optional source file path for location tracking.
         directive_registry: Custom directive registry (uses defaults if
             None), matching :func:`patitas.parse`.  The re-parsed region
@@ -93,69 +85,131 @@ def parse_incremental(
         raises).  The fallback never hides a *full*-parse failure.
 
     """
-    # Validate edit bounds -- invalid input -> fall back to full parse
-    if edit_start < 0 or edit_end < edit_start or new_length < 0:
-        return _full_parse(new_source, source_file, directive_registry)
+    from patitas import Markdown, parse
 
-    old_blocks = previous.children
+    prior = previous._settings
+    if prior is not None and profile is None:
+        profile = prior.profile
+        if plugins is None:
+            plugins = list(prior.plugins)
+    depth = prior.max_nesting_depth if prior is not None else 100
+    md = Markdown(
+        profile=profile,
+        plugins=plugins,
+        directive_registry=directive_registry,
+        max_nesting_depth=depth,
+    )
 
-    # Degenerate case: no blocks -> full parse
-    if not old_blocks:
-        return _full_parse(new_source, source_file, directive_registry)
+    def parse_source(source: str) -> Document:
+        return parse(
+            source,
+            source_file=source_file,
+            directive_registry=directive_registry,
+            profile=profile,
+            plugins=plugins,
+            max_nesting_depth=depth,
+        )
 
-    # Find affected block range
-    first_affected, last_affected = _find_affected_range(
-        old_blocks,
+    return _parse_incremental(
+        new_source,
+        previous,
         edit_start,
         edit_end,
+        new_length,
+        source_file,
+        md._settings,
+        parse_source,
     )
 
-    # If detection failed, fall back
-    if first_affected is None or last_affected is None:
-        return _full_parse(new_source, source_file, directive_registry)
 
-    # Offset shift: how much text was added or removed
-    offset_delta = new_length - (edit_end - edit_start)
+def _parse_incremental(
+    new_source: str,
+    previous: Document,
+    edit_start: int,
+    edit_end: int,
+    new_length: int,
+    source_file: str | None,
+    settings: _ParseSettings,
+    parse_source: Callable[[str], Document],
+) -> Document:
+    """Only splice edits whose old and new parsing contexts are known to match."""
+    delta = new_length - (edit_end - edit_start)
+    if (
+        previous._settings != settings
+        or settings.custom_registry
+        or previous.location.source_file != source_file
+        or not 0 <= edit_start <= edit_end <= previous.location.end_offset
+        or new_length < 0
+        or previous.location.end_offset + delta != len(new_source)
+    ):
+        return parse_source(new_source)
 
-    # Determine re-parse region in the NEW source
-    reparse_start = old_blocks[first_affected].location.offset
-    old_region_end = old_blocks[last_affected].location.end_offset
-    reparse_end_new = old_region_end + offset_delta
+    old_blocks = previous.children
+    first, _ = _find_affected_range(old_blocks, edit_start, edit_end)
+    if first is None:
+        return parse_source(new_source)
 
-    # Clamp to source bounds
-    reparse_start = max(0, reparse_start)
-    reparse_end_new = min(len(new_source), reparse_end_new)
+    # A block location can cover only its opening token, e.g. the first '>'
+    # of a quote. Use the next block as the boundary, including blank lines.
+    block = old_blocks[first]
+    start = block.location.offset
+    following = old_blocks[first + 1] if first + 1 < len(old_blocks) else None
+    end = following.location.offset + delta if following else len(new_source)
+    if (
+        not _can_splice(block)
+        or not start <= edit_start <= edit_end <= end - delta
+        or (start and new_source[start - 2 : start] != "\n\n")
+        or (following and new_source[end - 2 : end] != "\n\n")
+        or "]:" in new_source
+        or ":::" in new_source
+        or "{#" in new_source
+    ):
+        return parse_source(new_source)
 
-    # Safety: unreasonable region -> fall back
-    if reparse_start > reparse_end_new:
-        return _full_parse(new_source, source_file, directive_registry)
+    # A nested subparser can report locations relative to its own buffer.
+    # Never offset those as though they were absolute document positions.
+    if delta and any(
+        isinstance(tail, (List, BlockQuote)) and not _can_splice(tail)
+        for tail in old_blocks[first + 1 :]
+    ):
+        return parse_source(new_source)
 
-    # Re-parse the affected region
-    region_source = new_source[reparse_start:reparse_end_new]
-    new_blocks, region_error = _parse_region(
-        region_source, reparse_start, source_file, directive_registry
+    region = new_source[start:end]
+    # Reusing subsequent lines is safe only when their line numbers are unchanged.
+    if following and region.count("\n") != following.location.lineno - block.location.lineno:
+        return parse_source(new_source)
+
+    try:
+        parsed = parse_source(region)
+    except Exception as region_error:
+        try:
+            return parse_source(new_source)
+        except Exception as exc:
+            if exc.__cause__ is None and exc is not region_error:
+                raise exc from region_error
+            raise
+
+    if len(parsed.children) != 1 or not _can_splice(parsed.children[0]):
+        return parse_source(new_source)
+
+    replacement = _shift_node(parsed.children[0], start, block.location.lineno - 1)
+    after = _adjust_offsets(old_blocks[first + 1 :], delta)
+    return Document(
+        location=SourceLocation(1, 1, 0, len(new_source), source_file=source_file),
+        children=(*old_blocks[:first], replacement, *after),
+        _settings=settings,
     )
 
-    # Parse failure -> fall back (chaining the partial-parse error so the
-    # fallback can surface it if the full re-parse also fails).
-    if new_blocks is None:
-        return _full_parse(new_source, source_file, directive_registry, region_error)
 
-    # Splice: before + new + after (with adjusted offsets)
-    before = old_blocks[:first_affected]
-    after_blocks = old_blocks[last_affected + 1 :]
-    adjusted_after = _adjust_offsets(after_blocks, offset_delta)
-
-    result_children = (*before, *new_blocks, *adjusted_after)
-
-    loc = SourceLocation(
-        lineno=1,
-        col_offset=1,
-        offset=0,
-        end_offset=len(new_source),
-        source_file=source_file,
-    )
-    return Document(location=loc, children=result_children)
+def _can_splice(block: Block) -> bool:
+    """Exclude containers with nested parser state or relative child coordinates."""
+    if isinstance(block, BlockQuote):
+        return (
+            len(block.children) == 1
+            and isinstance(block.children[0], Paragraph)
+            and block.children[0].location == block.location
+        )
+    return isinstance(block, (Paragraph, Heading))
 
 
 def _find_affected_range(
@@ -207,33 +261,7 @@ def _find_affected_range(
     return first, last
 
 
-def _parse_region(
-    source: str,
-    offset: int,
-    source_file: str | None,
-    directive_registry: DirectiveRegistry | None,
-) -> tuple[tuple[Block, ...] | None, Exception | None]:
-    """Parse a source region and adjust locations to absolute offsets.
-
-    Returns ``(blocks, None)`` on success or ``(None, error)`` when the
-    partial parse raises.  Returning the captured exception (instead of
-    swallowing it) lets the caller chain it onto a fallback failure so
-    errors are never fully opaque.
-
-    """
-    from patitas import parse
-
-    try:
-        doc = parse(source, source_file=source_file, directive_registry=directive_registry)
-    except Exception as exc:
-        return None, exc
-
-    # Adjust the full node tree of each block to absolute offsets so inline
-    # and nested locations match a full re-parse, not just the top-level block.
-    return tuple(_shift_node(block, offset) for block in doc.children), None
-
-
-def _shift_node[N: Node](node: N, delta: int) -> N:
+def _shift_node[N: Node](node: N, delta: int, lines: int = 0) -> N:
     """Return a copy of ``node`` with its entire subtree shifted by ``delta``.
 
     Shifts ``location`` (offset/end_offset) on every node, ``FencedCode``
@@ -244,13 +272,19 @@ def _shift_node[N: Node](node: N, delta: int) -> N:
     Uses ``dataclasses.replace`` for clean frozen-dataclass copying.
 
     """
-    if delta == 0:
+    if delta == 0 and lines == 0:
         return node
 
     changes: dict[str, object] = {}
 
     loc = node.location
-    changes["location"] = replace(loc, offset=loc.offset + delta, end_offset=loc.end_offset + delta)
+    changes["location"] = replace(
+        loc,
+        offset=loc.offset + delta,
+        end_offset=loc.end_offset + delta,
+        lineno=loc.lineno + lines,
+        end_lineno=loc.end_lineno + lines if loc.end_lineno is not None else None,
+    )
 
     if isinstance(node, FencedCode) and node.content_override is None:
         # source_start/source_end index into the original source text;
@@ -263,14 +297,14 @@ def _shift_node[N: Node](node: N, delta: int) -> N:
         if field.name == "location":
             continue
         value = getattr(node, field.name)
-        shifted = _shift_field_value(value, delta)
+        shifted = _shift_field_value(value, delta, lines)
         if shifted is not value:
             changes[field.name] = shifted
 
     return replace(node, **changes)  # type: ignore[arg-type]
 
 
-def _shift_field_value(value: object, delta: int) -> object:
+def _shift_field_value(value: object, delta: int, lines: int) -> object:
     """Recursively shift any nodes reachable through a dataclass field value.
 
     Handles single nodes and (possibly nested) tuples of nodes.  Non-node
@@ -279,11 +313,11 @@ def _shift_field_value(value: object, delta: int) -> object:
 
     """
     if isinstance(value, Node):
-        return _shift_node(value, delta)
+        return _shift_node(value, delta, lines)
     if isinstance(value, tuple):
         if not value:
             return value
-        shifted_items = tuple(_shift_field_value(item, delta) for item in value)
+        shifted_items = tuple(_shift_field_value(item, delta, lines) for item in value)
         # Preserve identity when nothing inside changed.
         if all(a is b for a, b in zip(shifted_items, value, strict=True)):
             return value
@@ -311,26 +345,3 @@ def _adjust_offsets(
     if delta == 0:
         return tuple(blocks)
     return tuple(_shift_node(b, delta) for b in blocks)
-
-
-def _full_parse(
-    source: str,
-    source_file: str | None,
-    directive_registry: DirectiveRegistry | None = None,
-    cause: Exception | None = None,
-) -> Document:
-    """Fall back to a full re-parse.
-
-    If the full re-parse itself fails, the error is *not* swallowed: it
-    propagates, with any earlier partial-parse error chained as
-    ``__cause__`` so the recoverable-vs-fatal distinction stays visible.
-
-    """
-    from patitas import parse
-
-    try:
-        return parse(source, source_file=source_file, directive_registry=directive_registry)
-    except Exception as exc:
-        if cause is not None and exc.__cause__ is None and exc is not cause:
-            raise exc from cause
-        raise

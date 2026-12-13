@@ -208,7 +208,8 @@ class BlockParsingCoreMixin:
 
         # Check for explicit {#custom-id} syntax at end of content
         explicit_id = None
-        content, explicit_id = _extract_explicit_id(content)
+        if self._config.profile != "commonmark":
+            content, explicit_id = _extract_explicit_id(content)
 
         # Parse inline content
         children = self._parse_inline(content, token.location)

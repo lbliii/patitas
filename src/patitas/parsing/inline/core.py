@@ -352,7 +352,11 @@ class InlineParsingCoreMixin:
 
             # Role: {role}`content`
             if char == "{":
-                role_result = self._try_parse_role(text, pos, location)
+                role_result = (
+                    self._try_parse_role(text, pos, location)
+                    if self._config.profile != "commonmark"
+                    else None
+                )
                 if role_result:
                     node, new_pos = role_result
                     tokens_append(NodeToken(node=node))

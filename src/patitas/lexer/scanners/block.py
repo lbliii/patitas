@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Iterator
 
+from patitas.config import ParseConfig
 from patitas.parsing.charsets import (
     FENCE_CHARS,
     THEMATIC_BREAK_CHARS,
@@ -21,6 +22,7 @@ class BlockScannerMixin:
 
     # These will be set by the Lexer class or other mixins
     _source: str
+    _config: ParseConfig
     _pos: int
     _consumed_newline: bool
     _text_transformer: Callable[[str], str] | None
@@ -119,6 +121,15 @@ class BlockScannerMixin:
     ) -> Iterator[Token] | None:
         raise NotImplementedError
 
+    def _indented_code_token(self, line: str, line_start: int, indent: int) -> Token:
+        code = line[self._chars_for_indent(line, 4) :]
+        return self._make_token(
+            TokenType.INDENTED_CODE,
+            code + ("\n" if self._consumed_newline else ""),
+            line_start,
+            line_indent=indent,
+        )
+
     def _scan_block(self) -> Iterator[Token]:
         """Scan for block-level elements using window approach."""
         self._save_location()
@@ -141,14 +152,7 @@ class BlockScannerMixin:
             return
 
         if indent >= 4:
-            chars_for_4_spaces = self._chars_for_indent(line, 4)
-            code_content = line[chars_for_4_spaces:]
-            yield self._make_token(
-                TokenType.INDENTED_CODE,
-                code_content + ("\n" if self._consumed_newline else ""),
-                line_start,
-                line_indent=indent,
-            )
+            yield self._indented_code_token(line, line_start, indent)
             self._previous_line_blank = False
             return
 
@@ -192,20 +196,25 @@ class BlockScannerMixin:
             yield from list_tokens
             return
 
-        footnote_token = self._try_classify_footnote_def(content, line_start, indent)
-        if footnote_token is not None:
-            self._previous_line_blank = False
-            yield footnote_token
-            return
+        if (
+            first_char == "["
+            and content.startswith("[^")
+            and (self._config.profile is None or self._config.footnotes_enabled)
+        ):
+            footnote_token = self._try_classify_footnote_def(content, line_start, indent)
+            if footnote_token is not None:
+                self._previous_line_blank = False
+                yield footnote_token
+                return
 
-        if first_char == "[" and not content.startswith("[^"):
+        elif first_char == "[":
             link_ref_token = self._try_classify_link_reference_def(content, line_start, indent)
             if link_ref_token is not None:
                 self._previous_line_blank = False
                 yield link_ref_token
                 return
 
-        if first_char == ":":
+        if first_char == ":" and self._config.profile != "commonmark":
             directive_tokens = self._try_classify_directive_start(content, line_start, indent)
             if directive_tokens is not None:
                 self._previous_line_blank = False

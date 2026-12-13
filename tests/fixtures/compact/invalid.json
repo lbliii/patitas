@@ -1,0 +1,19 @@
+{
+  "repo": "Constructed",
+  "path": "Missing closing quote",
+  "derived": true,
+  "old": ":::{cards}\n- [Install](/guide/?lang=en&mode=fast#install) {badge=\"Editor \\\"Pro\\\"\"}\n  Choose your package manager.\n:::",
+  "id": "invalid",
+  "title": "Boundary · Broken badge",
+  "verdict": "Reject this edit",
+  "focus": "The quoted badge never closes. Preserve the source and report the opening quote.",
+  "new": ":::{cards}\n- [Install](/guide/?lang=en&mode=fast#install) {badge=\"Editor \\\"Pro\\\"}\n  Choose your package manager.\n:::",
+  "portable": null,
+  "meaning": {
+    "diagnostic": "Unclosed badge value",
+    "line": 2,
+    "column": 55,
+    "strictExport": "no output"
+  },
+  "source": "Constructed · Missing closing quote"
+}

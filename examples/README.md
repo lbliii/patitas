@@ -19,15 +19,17 @@ uv run python examples/basic/hello_markdown.py
 | Example | What it shows |
 |---------|---------------|
 | [basic/hello_markdown.py](basic/hello_markdown.py) | Parse + render in 3 lines |
+| [basic/profiles.py](basic/profiles.py) | Compare syntax profiles and edit a page |
 | [basic/markdown_class.py](basic/markdown_class.py) | High-level API (mistune-like) |
 | [notebooks/parse_notebook.py](notebooks/parse_notebook.py) | Jupyter .ipynb parsing, zero deps |
 | [ast/typed_ast_walk.py](ast/typed_ast_walk.py) | Visitor: collect headings for TOC |
 | [ast/transform_headings.py](ast/transform_headings.py) | Immutable AST transform |
 | [linting/lint_markdown.py](linting/lint_markdown.py) | Lint Markdown + write a custom rule |
+| [directives/compact.md](directives/compact.md) | Linked cards, tabs, nested warnings and steps in `profile="patitas"` |
 | [directives/portable.md](directives/portable.md) | Export cards, steps and code tabs with `python -m patitas.export examples/directives/portable.md --strict` |
 | [directives/builtin_directives.py](directives/builtin_directives.py) | Admonition, dropdown, tabs |
 | [directives/custom_directive.py](directives/custom_directive.py) | Add your own directive |
-| [incremental/edit_simulation.py](incremental/edit_simulation.py) | O(change) re-parse |
+| [incremental/edit_simulation.py](incremental/edit_simulation.py) | Edit a paragraph and reuse unaffected blocks |
 | [differ/ast_diff.py](differ/ast_diff.py) | Structural diff between parses |
 | [plugins/math_and_tables.py](plugins/math_and_tables.py) | Tables, math, footnotes |
 | [advanced/parallel_parse.py](advanced/parallel_parse.py) | Free-threading safe parallel parse |

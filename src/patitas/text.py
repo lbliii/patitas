@@ -85,6 +85,12 @@ def extract_text(node: Node, *, source: str = "") -> str:
             return node.code
         case Emphasis() | Strong() | Strikethrough() | Link():
             return "".join(extract_text(c, source=source) for c in node.children)
+        case Directive(name="cards"):
+            return " ".join(extract_text(c, source=source) for c in node.children)
+        case Directive(name="card"):
+            parts = [node.title, getattr(node.options, "description", "")]
+            parts.extend(extract_text(c, source=source) for c in node.children)
+            return " ".join(part for part in parts if isinstance(part, str) and part)
         case Paragraph() | Heading() | FootnoteDef() | Directive():
             return "".join(extract_text(c, source=source) for c in node.children)
         case BlockQuote():

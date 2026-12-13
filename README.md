@@ -18,6 +18,31 @@ html = md("# Hello **World**")
 
 ---
 
+## Choose how to read a document
+
+`Markdown()` keeps the existing defaults, including automatic heading IDs,
+directives and roles. Choose a profile explicitly for new integrations.
+
+```python
+from patitas import Markdown
+
+plain = Markdown(profile="commonmark")
+guide = Markdown(profile="patitas", plugins=["strikethrough"])
+
+assert plain("# Setup") == "<h1>Setup</h1>\n"
+assert guide("# Setup") == '<h1 id="setup">Setup</h1>\n'
+assert guide("~~old~~") == "<p><del>old</del></p>\n"
+```
+
+CommonMark reads directive markers as ordinary Markdown. Patitas Markdown
+supports [compact cards, steps and tabs](site/content/docs/directives/compact.md)
+alongside explicit [MyST-inspired](https://mystmd.org/) forms. It flags unmatched
+named closers and preserves unknown directives visibly. Neither profile
+sanitizes HTML. See the [profile and editing example](examples/basic/profiles.py).
+
+Applications with native directive handlers can opt in to
+[compact groups](docs/public-api.md#profiles-and-editor-state) on their registry.
+
 ## Export to CommonMark
 
 Turn a guide into portable Markdown with the experimental exporter. Run
@@ -28,15 +53,15 @@ for whole projects and dynamic content.
 ## What is Patitas?
 
 Patitas is a pure-Python Markdown parser that parses to a typed AST and renders to
-HTML. It's CommonMark 0.31.2 compliant, has a single runtime dependency (PyYAML,
+HTML. It supports strict CommonMark 0.31.2, has a single runtime dependency (PyYAML,
 used for frontmatter), and is built for Python 3.14+.
 
 **Why people pick it:**
 
 - **ReDoS-resistant** — hand-written FSM lexer, no regex backtracking; a bounded nesting depth guards against stack exhaustion on adversarial input. See [security](docs/security.md) for the current threat model.
 - **Typed AST** — Frozen dataclasses (`Heading`, `Paragraph`, `Strong`, etc.) with IDE autocomplete and type checking.
-- **CommonMark** — Full 0.31.2 spec compliance (652 examples).
-- **Incremental parsing** — Re-parse only changed blocks; ~170x faster for small edits than full re-parse (up to ~430x for edits near the start of a document).
+- **CommonMark** — Select `profile="commonmark"` for exact HTML across the 0.31.2 examples.
+- **Incremental parsing** — Reuse unchanged blocks for local edits and keep the same plugins during fallback.
 - **Free-threading native** — Frozen AST, `ContextVar` config, no shared mutable parser state. Parallel speedups vary by Python build, hardware, and corpus.
 - **LLM-safe** — `render_llm` + composable `sanitize` policies for RAG, retrieval, safe context.
 - **Directives** — MyST-style blocks (admonition, dropdown, tabs) plus custom directives.
@@ -59,7 +84,7 @@ used for frontmatter), and is built for Python 3.14+.
 | `parse(source)` | Parse Markdown to typed AST |
 | `parse_frontmatter(content)` | Parse YAML frontmatter to (metadata, body) |
 | `parse_notebook(content, source_path?)` | Parse Jupyter .ipynb to (markdown, metadata) |
-| `parse_incremental(new, prev, ...)` | Re-parse only the changed region (O(change)) |
+| `parse_incremental(new, prev, ...)` | Reuse unaffected blocks when the edit is local |
 | `render(doc)` | Render AST to HTML |
 | `render_llm(doc)` | Render AST to LLM-friendly plain text (no HTML) |
 | `sanitize(doc, policy)` | Strip HTML, dangerous URLs, zero-width chars |
@@ -81,8 +106,8 @@ reference says otherwise.
 
 - **ReDoS-resistant** — hand-written FSM lexer, no regex backtracking; a bounded nesting depth guards against stack exhaustion on adversarial input. See [security](docs/security.md) for the current threat model.
 - **Typed AST** — Frozen dataclasses (`Heading`, `Paragraph`, `Strong`, etc.) with IDE autocomplete and type checking.
-- **CommonMark** — Full 0.31.2 spec compliance (652 examples).
-- **Incremental parsing** — Re-parse only changed blocks; ~170x faster for small edits than full re-parse (up to ~430x for edits near the start of a document).
+- **CommonMark** — Select `profile="commonmark"` for exact HTML across the 0.31.2 examples.
+- **Incremental parsing** — Reuse unchanged blocks for local edits and keep the same plugins during fallback.
 - **Free-threading native** — Frozen AST, `ContextVar` config, no shared mutable parser state. Parallel speedups vary by Python build, hardware, and corpus.
 - **LLM-safe** — `render_llm` + composable `sanitize` policies for RAG, retrieval, safe context.
 - **Directives** — MyST-style blocks (admonition, dropdown, tabs) plus custom directives.
@@ -206,7 +231,7 @@ html = render(sanitize(doc, policy=web_safe))
 ## Performance
 
 - **652 CommonMark examples** — measure on your machine with `benchmarks/benchmark_vs_mistune.py`; recent Python 3.14.2 free-threaded local runs are in the low tens of milliseconds.
-- **Incremental parsing** — For a 1-char edit in a ~100KB doc, `parse_incremental` is roughly 170x faster than full re-parse in the bundled benchmark (and up to ~430x for edits near the start of the document).
+- **Incremental parsing** — Measure your edit patterns with `uv run pytest benchmarks/benchmark_incremental.py --benchmark-only`. Cross-block changes may require a full parse.
 - **Parallel scaling** — Free-threaded speedups depend on Python build, hardware, corpus size, and optional comparator packages. Run `python benchmarks/benchmark_parallel.py` to see results on your machine. One recent local run on Python 3.14.2 with 1,000 CommonMark documents:
 
   ```

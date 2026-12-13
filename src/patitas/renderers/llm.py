@@ -11,6 +11,7 @@ Example:
 """
 
 import contextlib
+from html import escape
 
 from patitas.nodes import (
     BlockQuote,
@@ -60,16 +61,17 @@ class LlmRenderer:
     def render(self, node: Document) -> str:
         """Render document to LLM-friendly plain text."""
         sb = StringBuilder()
+        guide = node._settings is not None and node._settings.profile == "patitas"
         for child in node.children:
-            self._render_block(child, sb)
+            self._render_block(child, sb, guide)
         return sb.build()
 
-    def _render_block(self, block, sb: StringBuilder) -> None:
+    def _render_block(self, block, sb: StringBuilder, guide: bool = False) -> None:
         """Render a block node."""
         match block:
             case Document():
                 for child in block.children:
-                    self._render_block(child, sb)
+                    self._render_block(child, sb, guide)
             case Heading():
                 prefix = "#" * block.level + " "
                 sb.append(prefix)
@@ -90,16 +92,16 @@ class LlmRenderer:
             case BlockQuote():
                 sb.append("> ")
                 for child in block.children:
-                    self._render_block(child, sb)
+                    self._render_block(child, sb, guide)
                 sb.append("\n")
             case List():
                 for i, item in enumerate(block.items):
                     prefix = f"{block.start + i}. " if block.ordered else "- "
                     sb.append(prefix)
-                    self._render_list_item(item, sb)
+                    self._render_list_item(item, sb, guide)
                 sb.append("\n")
             case ListItem():
-                self._render_list_item(block, sb)
+                self._render_list_item(block, sb, guide)
             case ThematicBreak():
                 sb.append("---\n\n")
             case HtmlBlock():
@@ -109,15 +111,41 @@ class LlmRenderer:
             case MathBlock():
                 sb.append("[math] ").append(block.content).append(" [/math]\n\n")
             case Directive():
+                if guide:
+                    self._guide_label(block, sb)
                 for child in block.children:
-                    self._render_block(child, sb)
+                    self._render_block(child, sb, guide)
+                if guide:
+                    sb.append(f"[/{escape(block.name)}]\n\n")
             case FootnoteDef():
                 for child in block.children:
-                    self._render_block(child, sb)
+                    self._render_block(child, sb, guide)
             case _:
                 pass
 
-    def _render_list_item(self, item: ListItem, sb: StringBuilder) -> None:
+    @staticmethod
+    def _guide_label(block: Directive, sb: StringBuilder) -> None:
+        """Preserve scope when panels lose their visual boundaries."""
+        from patitas.directives.builtins.cards import _SCHEMES, CardOptions
+        from patitas.sanitize import _scheme_allowed
+
+        title = ""
+        if block.title and block.title.casefold() != block.name.casefold():
+            title = ": " + escape(block.title, quote=False)
+        sb.append(f"[{escape(block.name)}{title}]")
+        if block.raw_content is not None:
+            sb.append("\n" + escape(block.raw_content, quote=False))
+        opts = block.options
+        if isinstance(opts, CardOptions):
+            if opts.link and _scheme_allowed(opts.link, _SCHEMES):
+                sb.append(" (" + opts.link.replace("<", "%3C").replace(">", "%3E") + ")")
+            if opts.badge:
+                sb.append(" " + escape(opts.badge, quote=False))
+            if opts.description:
+                sb.append("\n" + escape(opts.description, quote=False))
+        sb.append("\n")
+
+    def _render_list_item(self, item: ListItem, sb: StringBuilder, guide: bool = False) -> None:
         """Render list item content."""
         if not item.children:
             sb.append("\n")
@@ -126,9 +154,9 @@ class LlmRenderer:
         if isinstance(first, Paragraph):
             self._render_inlines(first.children, sb)
         else:
-            self._render_block(first, sb)
+            self._render_block(first, sb, guide)
         for child in item.children[1:]:
-            self._render_block(child, sb)
+            self._render_block(child, sb, guide)
         sb.append("\n")
 
     def _render_table(self, table: Table, sb: StringBuilder) -> None:

@@ -1,0 +1,31 @@
+{
+  "repo": "furatena",
+  "revision": "b8b57700db75af6d6b664d9230e868503e3914b9",
+  "path": "content/furatena/proof/pdf-stress.md",
+  "start": 181,
+  "end": 196,
+  "old": ":::::{tabs}\n::::{tab} Browser head\n\nChromium prints the hosted semantic page with tags and an outline enabled.\n\n::::{/tab}\n::::{tab} Native head\n\nThe native page, collection, and site scopes are generated from the same catalog.\n\n::::{/tab}\n:::::{/tabs}\n\n:::{dropdown} Inspect the proof rule\nEvery PDF, every raster page, and the verifier report are uploaded together.\n:::",
+  "id": "pdf",
+  "title": "Furatena · PDF tabs and disclosure",
+  "verdict": "Try with care",
+  "focus": "The proof rule applies to both channels. Close the tabs before the disclosure.",
+  "new": ":::{tabs}\n### Browser head\n\nChromium prints the hosted semantic page with tags and an outline enabled.\n\n### Native head\n\nThe native page, collection, and site scopes are generated from the same catalog.\n:::\n\n:::{dropdown} Inspect the proof rule\nEvery PDF, every raster page, and the verifier report are uploaded together.\n:::",
+  "portable": "**Browser head**\n\nChromium prints the hosted semantic page with tags and an outline enabled.\n\n**Native head**\n\nThe native page, collection, and site scopes are generated from the same catalog.\n\n**Inspect the proof rule**\n\nEvery PDF, every raster page, and the verifier report are uploaded together.",
+  "meaning": {
+    "tabs": [
+      [
+        "Browser head",
+        "Chromium prints the hosted semantic page with tags and an outline enabled."
+      ],
+      [
+        "Native head",
+        "The native page, collection, and site scopes are generated from the same catalog."
+      ]
+    ],
+    "followingDisclosure": [
+      "Inspect the proof rule",
+      "Every PDF, every raster page, and the verifier report are uploaded together."
+    ]
+  },
+  "source": "furatena/content/furatena/proof/pdf-stress.md L181–196"
+}

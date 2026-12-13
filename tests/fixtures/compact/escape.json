@@ -1,0 +1,22 @@
+{
+  "repo": "Constructed",
+  "path": "Quoted options and URL suffixes",
+  "derived": true,
+  "old": ":::{cards}\n:::{card} Install\n:link: /guide/?lang=en&mode=fast#install\n:badge: Editor \"Pro\"\n:description: Choose your package manager.\n:::{/card}\n:::",
+  "id": "escape",
+  "title": "Boundary · Quotes and URL suffixes",
+  "verdict": "Test the boundary",
+  "focus": "Keep the whole URL and the quoted badge. The punctuation inside the badge is content.",
+  "new": ":::{cards}\n- [Install](/guide/?lang=en&mode=fast#install) {badge=\"Editor \\\"Pro\\\"\"}\n  Choose your package manager.\n:::",
+  "portable": "- [Install](/guide/?lang=en&mode=fast#install) **Editor \"Pro\"**\n  Choose your package manager.",
+  "meaning": {
+    "href": "/guide/?lang=en&mode=fast#install",
+    "badge": "Editor \"Pro\""
+  },
+  "edit": {
+    "old": ":::{cards}\n:::{card} Install\n:link: /guide/?lang=en&mode=fast#upgrade\n:badge: Editor \"Pro\"\n:description: Choose your package manager.\n:::{/card}\n:::",
+    "new": ":::{cards}\n- [Install](/guide/?lang=en&mode=fast#upgrade) {badge=\"Editor \\\"Pro\\\"\"}\n  Choose your package manager.\n:::",
+    "answer": "Only the fragment changes, from install to upgrade. Both query parameters stay in place."
+  },
+  "source": "Constructed · Quoted options and URL suffixes"
+}

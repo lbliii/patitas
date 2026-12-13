@@ -1,0 +1,22 @@
+{
+  "repo": "furatena",
+  "revision": "b8b57700db75af6d6b664d9230e868503e3914b9",
+  "path": "content/furatena/proof/pdf-stress.md",
+  "start": 148,
+  "end": 165,
+  "old": "1. Generate every head from the same catalog fixture.\n2. Preserve nested meaning.\n   - Inspect structure, not only extracted text.\n   - Rasterize every page, not only the cover.\n     - Flag dark backgrounds.\n     - Flag low-ink text-bearing pages.\n     - Flag content touching the page edge.\n3. Keep all evidence together as one workflow artifact.\n\n:::{warning}\nThe protected canary must never appear in public browser, page, collection, or site PDF\nartifacts. A verifier that only checks the happy-path sentinel is incomplete.\n:::\n\n:::{tip}\nThe proof report is machine-readable JSON, while the short Markdown table is optimized for\npull-request review.\n:::",
+  "id": "callouts",
+  "title": "Furatena · Nested lists and callouts",
+  "verdict": "Keep as written",
+  "focus": "The warning and tip are peers of the full list. Neither belongs to item 3.",
+  "new": "1. Generate every head from the same catalog fixture.\n2. Preserve nested meaning.\n   - Inspect structure, not only extracted text.\n   - Rasterize every page, not only the cover.\n     - Flag dark backgrounds.\n     - Flag low-ink text-bearing pages.\n     - Flag content touching the page edge.\n3. Keep all evidence together as one workflow artifact.\n\n:::{warning}\nThe protected canary must never appear in public browser, page, collection, or site PDF\nartifacts. A verifier that only checks the happy-path sentinel is incomplete.\n:::\n\n:::{tip}\nThe proof report is machine-readable JSON, while the short Markdown table is optimized for\npull-request review.\n:::",
+  "portable": "1. Generate every head from the same catalog fixture.\n2. Preserve nested meaning.\n   - Inspect structure, not only extracted text.\n   - Rasterize every page, not only the cover.\n     - Flag dark backgrounds.\n     - Flag low-ink text-bearing pages.\n     - Flag content touching the page edge.\n3. Keep all evidence together as one workflow artifact.\n\n> **Warning**\n>\n> The protected canary must never appear in public browser, page, collection, or site PDF\n> artifacts. A verifier that only checks the happy-path sentinel is incomplete.\n\n> **Tip**\n>\n> The proof report is machine-readable JSON, while the short Markdown table is optimized for\n> pull-request review.",
+  "meaning": {
+    "list": "1. Generate every head from the same catalog fixture.\n2. Preserve nested meaning.\n   - Inspect structure, not only extracted text.\n   - Rasterize every page, not only the cover.\n     - Flag dark backgrounds.\n     - Flag low-ink text-bearing pages.\n     - Flag content touching the page edge.\n3. Keep all evidence together as one workflow artifact.",
+    "following": [
+      "warning",
+      "tip"
+    ]
+  },
+  "source": "furatena/content/furatena/proof/pdf-stress.md L148–165"
+}

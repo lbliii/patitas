@@ -23,7 +23,7 @@ Thread Safety:
 
 import json
 from dataclasses import fields
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from patitas.directives.options import DirectiveOptions
 from patitas.location import SourceLocation
@@ -60,6 +60,9 @@ from patitas.nodes import (
     ThematicBreak,
 )
 
+if TYPE_CHECKING:
+    from patitas.directives.registry import DirectiveRegistry
+
 # Registry of node type names to classes for deserialization
 _NODE_TYPES: dict[str, type[Node]] = {
     "Document": Document,
@@ -93,9 +96,6 @@ _NODE_TYPES: dict[str, type[Node]] = {
     "FootnoteRef": FootnoteRef,
 }
 
-# Fields that contain child node tuples
-_CHILDREN_FIELDS = {"children", "items", "cells", "head", "body"}
-
 
 def to_dict(node: Node) -> dict[str, Any]:
     """Convert an AST node to a JSON-compatible dict.
@@ -113,6 +113,8 @@ def to_dict(node: Node) -> dict[str, Any]:
     result: dict[str, Any] = {"_type": type(node).__name__}
 
     for f in fields(node):
+        if f.name == "_settings":
+            continue
         value = getattr(node, f.name)
         result[f.name] = _serialize_value(value, f.name)
 
@@ -147,7 +149,7 @@ def _serialize_value(value: Any, field_name: str = "") -> Any:
     return value
 
 
-def from_dict(data: dict[str, Any]) -> Node:
+def from_dict(data: dict[str, Any], *, directive_registry: DirectiveRegistry | None = None) -> Node:
     """Reconstruct a typed AST node from a dict.
 
     Uses the ``_type`` discriminator to determine the node class.
@@ -155,6 +157,7 @@ def from_dict(data: dict[str, Any]) -> Node:
 
     Args:
         data: Dict with ``_type`` and node fields (as produced by to_dict).
+        directive_registry: Trusted handlers for restoring typed options.
 
     Returns:
         Typed AST node (frozen dataclass).
@@ -175,15 +178,37 @@ def from_dict(data: dict[str, Any]) -> Node:
 
     kwargs: dict[str, Any] = {}
     for f in fields(node_cls):
-        if f.name not in data:
+        if f.name == "_settings" or f.name not in data:
             continue
         raw = data[f.name]
-        kwargs[f.name] = _deserialize_value(raw, f.name)
+        if (
+            node_cls is Directive
+            and f.name == "options"
+            and isinstance(raw, dict)
+            and raw.get("_type") == "DirectiveOptions"
+            and (directive_registry is not None or len(raw) > 1)
+        ):
+            # The existing wire format labels every options subclass DirectiveOptions.
+            # Recover built-in types by directive name, never by importing from input.
+            from patitas.directives.registry import _registry_for_profile
+
+            registry = (
+                directive_registry
+                if directive_registry is not None
+                else _registry_for_profile("patitas")
+            )
+            handler = registry.get(data["name"])
+            if handler is not None:
+                kwargs[f.name] = handler.options_class(
+                    **{key: value for key, value in raw.items() if key != "_type"}
+                )
+                continue
+        kwargs[f.name] = _deserialize_value(raw, directive_registry)
 
     return node_cls(**kwargs)
 
 
-def _deserialize_value(value: Any, field_name: str = "") -> Any:
+def _deserialize_value(value: Any, registry: DirectiveRegistry | None) -> Any:
     """Deserialize a single field value."""
     if isinstance(value, dict):
         type_name = value.get("_type")
@@ -201,13 +226,10 @@ def _deserialize_value(value: Any, field_name: str = "") -> Any:
             opts = {k: v for k, v in value.items() if k != "_type"}
             return DirectiveOptions(**opts)
         if type_name is not None:
-            return from_dict(value)
+            return from_dict(value, directive_registry=registry)
         return value
     if isinstance(value, list):
-        if field_name in _CHILDREN_FIELDS:
-            return tuple(_deserialize_value(item, field_name) for item in value)
-        # Could be a tuple of other things (e.g., alignments)
-        return tuple(_deserialize_value(item, field_name) for item in value)
+        return tuple(_deserialize_value(item, registry) for item in value)
     return value
 
 
@@ -227,11 +249,12 @@ def to_json(doc: Document, *, indent: int | None = None) -> str:
     return json.dumps(to_dict(doc), sort_keys=True, indent=indent)
 
 
-def from_json(data: str) -> Document:
+def from_json(data: str, *, directive_registry: DirectiveRegistry | None = None) -> Document:
     """Deserialize a Document AST from a JSON string.
 
     Args:
         data: JSON string (as produced by to_json).
+        directive_registry: Trusted handlers for restoring typed options.
 
     Returns:
         Document AST node.
@@ -241,7 +264,7 @@ def from_json(data: str) -> Document:
 
     """
     raw = json.loads(data)
-    node = from_dict(raw)
+    node = from_dict(raw, directive_registry=directive_registry)
     if not isinstance(node, Document):
         msg = f"Expected Document, got {type(node).__name__}"
         raise ValueError(msg)

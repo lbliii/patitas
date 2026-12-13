@@ -47,8 +47,10 @@ installed comparator packages.
 **Large document (~100KB):** environment-sensitive; use
 `benchmarks/benchmark_scaling.py` or the full benchmark suite for current data.
 
-**Incremental parsing:** For a 1-char edit in a ~100KB doc, `parse_incremental`
-can be roughly 200x faster than full re-parse in the bundled benchmark.
+**Incremental parsing** can reuse unaffected blocks when editing an isolated
+paragraph, heading or simple quote. Changing profiles, editing across blocks or
+using custom directive handlers can require a full parse. Measure both paths
+with the editor benchmark above.
 
 **Pathological input:** Patitas completes in O(n) regardless of input.
 
