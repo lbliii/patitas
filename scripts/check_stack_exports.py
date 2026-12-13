@@ -322,7 +322,6 @@ def main():
         provider = workspace / "furatena"
         env = os.environ.copy()
         env.pop("UV_PROJECT_ENVIRONMENT", None)
-        # The legacy extra provides the archived logo referenced by the PDF stress page.
         subprocess.run(
             [
                 "uv",
@@ -333,8 +332,6 @@ def main():
                 sys.executable,
                 "--locked",
                 "--no-dev",
-                "--extra",
-                "legacy-ui",
             ],
             env=env,
             check=True,
