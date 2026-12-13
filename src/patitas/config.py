@@ -29,7 +29,7 @@ Usage:
 
 """
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -163,7 +163,7 @@ def reset_parse_config() -> None:
 
 
 @contextmanager
-def parse_config_context(config: ParseConfig) -> Iterator[None]:
+def parse_config_context(config: ParseConfig) -> Generator[None]:
     """Context manager for temporary config changes.
 
     Useful for tests and isolated parsing operations.

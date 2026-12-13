@@ -102,15 +102,15 @@ exclude = ["dist/", "build/", "benchmarks/", "tests/", "examples/"]
 #   invalid-return-type, unresolved-attribute.
 
 # Genuinely-noisy NON-correctness rules remain downgraded.
-unresolved-import = "warn"               # Third-party stubs often incomplete
+import-not-found = "warn"               # Third-party stubs often incomplete
 possibly-unresolved-reference = "ignore" # Too noisy with conditional imports
 
 # Relax additional rules that are too strict for gradual typing
-call-non-callable = "warn"       # False positives with Protocol/dynamic types
+not-callable = "warn"       # False positives with Protocol/dynamic types
 invalid-assignment = "warn"      # Allows incremental typing improvements
 invalid-type-arguments = "warn"  # Generics constraints too strict
 not-subscriptable = "warn"       # Protocol objects missing __getitem__
-invalid-method-override = "warn" # Liskov violations - review later
+incompatible-method-override = "warn" # Liskov violations - review later
 unused-ignore-comment = "warn"   # Flag stale type: ignore comments for cleanup
 
 # Relax remaining rules to unblock CI - fix incrementally
