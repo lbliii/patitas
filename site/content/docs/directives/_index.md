@@ -77,6 +77,8 @@ Content goes here.
 
 :::{/cards}
 
+To move a guide to another publisher, [export to CommonMark](./export).
+
 ## Custom Directives
 
 See [[docs/extending/custom-directives|Custom Directives]] for creating your own.
