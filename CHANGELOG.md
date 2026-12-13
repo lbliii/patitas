@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Experimental `python -m patitas.export` command for moving a document or source
+  tree to CommonMark, with strict review and snapshots for generated content.
+
 ### Fixed
 
 - Restored a clean `ty` gate with the current checker by typing pre-parsed inline

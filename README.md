@@ -18,6 +18,13 @@ html = md("# Hello **World**")
 
 ---
 
+## Export to CommonMark
+
+Turn a guide into portable Markdown with the experimental exporter. Run
+`python -m patitas.export guide.md -o portable.md --strict` to create a new file.
+See the [mapping and migration guide](site/content/docs/directives/export.md)
+for whole projects and dynamic content.
+
 ## What is Patitas?
 
 Patitas is a pure-Python Markdown parser that parses to a typed AST and renders to
