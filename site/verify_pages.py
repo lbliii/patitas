@@ -84,7 +84,7 @@ def publish_releases() -> None:
         html = html.replace(marker, marker + f'"datePublished": "{day.isoformat()}",')
         # Keep the dotted version links that readers bookmarked before Furatena.
         tag = f"tags/{version}/"
-        link = f'<a href="{prefix}{tag}">Version {escape(version)}</a>'
+        link = f'<a href="{prefix}{tag}" hx-boost="false">Version {escape(version)}</a>'
         if "</h1>" not in html:
             raise ValueError(f"Missing release heading for {route}")
         page.write_text(html.replace("</h1>", f"</h1><p>{link}</p>", 1))
