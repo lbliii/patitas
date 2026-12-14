@@ -49,9 +49,14 @@ def test_rejects_json_homepage_and_incomplete_guide(tmp_path: Path):
 
 def test_production_build_emits_html_for_guides_and_dated_releases(public: Path):
     assert not _missing_html(public)
-    assert "Parse Markdown. <em>Keep the structure.</em>" in (public / "index.html").read_text(
-        encoding="utf-8"
-    )
+    home = (public / "index.html").read_text(encoding="utf-8")
+    assert "<h1>Markdown,<br><em>unfolded.</em></h1>" in home
+    assert 'href="#heading"' in home and 'id="heading"' in home
+    assert home.count('name="paper"') == 3
+    assert '&lt;h2 id="install"&gt;Install&lt;/h2&gt;' in home
+    for filename in ("sculpture.jpg", "sculpture-m.jpg"):
+        asset = "docs-presentation/folio/branding/" + filename
+        assert MOUNT + asset in home and (public / asset).stat().st_size > 0
     assert "Get Started" in (public / "docs/get-started/index.html").read_text(encoding="utf-8")
     release = (public / "releases/0.5.0/index.html").read_text(encoding="utf-8")
     blocks = re.findall(r'<script[^>]* type="application/ld\+json">(.*?)</script>', release, re.S)

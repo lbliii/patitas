@@ -27,9 +27,6 @@ def stage() -> None:
             "__pycache__", "*.py", "*.pyc", "AGENTS.md", "export.manifest.json"
         ),
     )
-    # Furatena 0.3 freezes only the standard icon and manifest filenames.
-    artwork = Path("branding/landscape.svg")
-    shutil.copyfile(site / "theme/assets" / artwork, public / "docs-theme" / artwork)
     # Only remove Furatena's dynamic preview URLs from the static copy.
     image_meta = f'<meta id="fura-doc-og-image" property="og:image" content="{origin}og/'
     for page in public.rglob("*.html"):
@@ -107,10 +104,29 @@ def write_tag_page(route: str, title: str, links: list[tuple[str, str]]) -> None
 def verify_product_pages() -> None:
     """Check the frozen view, cross-links and searchable Markdown for product pages."""
     home = (public / "index.html").read_text()
-    if 'class="panorama"' not in home or 'name="comparison"' not in home:
-        raise ValueError("The home view did not render the product example")
-    if not (public / "docs-theme/branding/landscape.svg").stat().st_size:
-        raise ValueError("Missing homepage artwork")
+    required = (
+        'class="folio"',
+        'class="nav-search-trigger"',
+        "data-lagoon-switch",
+        'name="paper"',
+        "Heading 1",
+        'id="booktext"',
+        "release-notes",
+    )
+    for marker in required:
+        if marker not in home:
+            raise ValueError(f"Missing folio homepage element {marker}")
+    # Use the publisher's actual mount. A loose file outside the pack is insufficient.
+    pack = "docs-presentation/folio/"
+    stylesheet = f"{prefix}{pack}styles/product.css"
+    for name in (
+        "styles/product.css",
+        "branding/sculpture.jpg",
+        "branding/sculpture-m.jpg",
+    ):
+        asset = public / pack / name
+        if f"{prefix}{pack}{name}" not in home or not asset.is_file() or not asset.stat().st_size:
+            raise ValueError(f"Missing folio asset or link for {name}")
     entries = json.loads((public / "search.json").read_text())["entries"]
     indexed = {urlsplit(entry["url"]).path for entry in entries}
     for section in ("product", "use-cases"):
@@ -119,6 +135,8 @@ def verify_product_pages() -> None:
             slug = section if source.stem == "_index" else f"{section}/{source.stem}"
             path = f"{prefix}{slug}/"
             html = (public / slug / "index.html").read_text()
+            if stylesheet not in html or 'class="folio inner"' not in html:
+                raise ValueError(f"Missing product theme for {path}")
             if 'class="intro"' not in html or not (public / slug / "index.md").stat().st_size:
                 raise ValueError(f"Incomplete product view for {path}")
             if path not in indexed or f'href="{path}"' not in home:

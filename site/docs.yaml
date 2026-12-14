@@ -1,5 +1,6 @@
 presentation:
   layout: docs
+  overrides: [folio]
   skin: lagoon
   trusted_capabilities:
   - scripts
