@@ -90,6 +90,10 @@ def _check_build(manifest, *, app_root, source, mount, base_path):
     prefix = str(manifest.extensions.get("base_path", "")).rstrip("/")
     if prefix and base_path and prefix != base_path.rstrip("/"):
         raise ValueError("published base path does not match")
+    # Publishers before 0.4 have no feed option. Their default fingerprint is unchanged.
+    feed = manifest.extensions.get("release_feed", False)
+    if not isinstance(feed, bool):
+        raise ValueError("invalid release feed option")
     current = static_build_inputs(
         app_root,
         base_path=prefix,
@@ -97,6 +101,7 @@ def _check_build(manifest, *, app_root, source, mount, base_path):
         include_index_txt=manifest.extensions.get("include_index_txt", True),
         source=source,
         mount=mount,
+        **({"release_feed": True} if feed else {}),
     )
     if current is None:
         raise ValueError("expected a local filesystem application")

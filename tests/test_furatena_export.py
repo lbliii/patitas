@@ -202,6 +202,33 @@ def checked(provider, *args):
     )
 
 
+def test_release_feed_option_is_part_of_the_verified_build(provider):
+    from furatena.catalog.static_provenance import static_build_inputs
+
+    root, public, out = provider
+    app = root.parent / "site"
+    path = public / "export.manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["fingerprints"]["build"] = static_build_inputs(
+        app, base_path="/manual", site_url="", release_feed=True
+    )
+    path.write_text(json.dumps(manifest))
+    stale = checked(provider, "--bundle")
+    assert stale.returncode == 1 and "options" in stale.stderr and not out.exists()
+
+    manifest["release_feed"] = "false"
+    path.write_text(json.dumps(manifest))
+    invalid = checked(provider, "--bundle")
+    assert invalid.returncode == 1 and "invalid release feed option" in invalid.stderr
+    assert not out.exists()
+
+    manifest["release_feed"] = True
+    path.write_text(json.dumps(manifest))
+    fresh = checked(provider, "--bundle")
+    assert fresh.returncode == 0, fresh.stderr
+    assert (out / "_furatena/catalog.json").read_bytes() == (public / "catalog.json").read_bytes()
+
+
 @pytest.mark.parametrize("flags", [(), ("--bundle",)])
 def test_reject_same_size_substitution_before_writing(provider, flags):
     _, public, out = provider

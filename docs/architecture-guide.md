@@ -16,7 +16,7 @@ the public mount. The [Pages workflow](../.github/workflows/pages.yml) builds th
 site in a separate Furatena environment on free-threaded Python 3.14.
 
 Preview the guide from the repository root with the same [publisher versions](../site/publisher.txt)
-as CI. Furatena 0.3.0 installs its own copy of the documented library, so keep the
+as CI. Furatena 0.4.0 installs its own copy of the documented library, so keep the
 publisher separate from your development environment. API pages use the source
 in this checkout.
 
@@ -24,7 +24,7 @@ in this checkout.
 export PYTHON_GIL=0
 publisher="$(mktemp -d)/publisher"
 uv venv --python 3.14t "$publisher"
-uv pip install --python "$publisher/bin/python" -r site/publisher.txt
+uv pip install --refresh-package furatena --python "$publisher/bin/python" -r site/publisher.txt
 uv pip check --python "$publisher/bin/python"
 "$publisher/bin/fura" --app-root site serve --author
 ```
@@ -35,10 +35,13 @@ A fresh directory keeps prior exports out of the artifact.
 ```sh
 export FURA_OUTPUT_ROOT="$(mktemp -d)"
 "$publisher/bin/fura" --app-root site check --content-only --warnings-as-errors
-"$publisher/bin/fura" --app-root site export --fresh --base-path /patitas --base-url https://lbliii.github.io/patitas
+"$publisher/bin/fura" --app-root site export --fresh --release-feed --base-path /patitas --base-url https://lbliii.github.io/patitas
 "$publisher/bin/python" site/verify_pages.py
 PATITAS_PAGES_OUTPUT="$FURA_OUTPUT_ROOT/pages" uv run --group dev pytest -q tests/test_pages.py
 ```
+
+Furatena publishes `rss.xml` and adds release dates to article metadata. Keep
+`--release-feed` enabled to preserve subscription links and existing item IDs.
 
 Pull requests build and verify the site. Only the main branch can upload and
 deploy the staged `$FURA_OUTPUT_ROOT/pages` directory. To update the publisher,
