@@ -24,7 +24,7 @@ in this checkout.
 export PYTHON_GIL=0
 publisher="$(mktemp -d)/publisher"
 uv venv --python 3.14t "$publisher"
-uv pip install --python "$publisher/bin/python" -r site/publisher.txt
+uv pip install --refresh-package furatena --python "$publisher/bin/python" -r site/publisher.txt
 uv pip check --python "$publisher/bin/python"
 "$publisher/bin/fura" --app-root site serve --author
 ```
