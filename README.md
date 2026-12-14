@@ -88,12 +88,11 @@ python -m patitas.export guide.md -o portable.md --strict
 ```
 
 Experimental [Portable Markdown](https://lbliii.github.io/patitas/docs/directives/export/#portable-markdown)
-output requires a version newer than 0.5.0. From a checkout of `main`,
-run the following command. Add `--font PATH` to embed a TrueType font for
-the reference viewer.
+output is available in Patitas 0.6.0 and later. Add `--font PATH` to embed
+a TrueType font for the reference viewer.
 
 ```sh
-uv run python -m patitas.export guide.md --format pmd -o guide.pmd
+python -m patitas.export guide.md --format pmd -o guide.pmd
 ```
 
 ## Where to go next

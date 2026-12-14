@@ -24,4 +24,4 @@ Strict mode stops on unresolved content. Check the diagnostic before retrying. W
 ## Export an editable document
 
 For a `.pmd` file, try the experimental [Portable Markdown exporter](/docs/directives/export/#portable-markdown)
-in a checkout of `main`. The 0.5.0 release only exports CommonMark. Embed a TrueType font for the reference viewer.
+in Patitas 0.6.0 or later. Embed a TrueType font for the reference viewer.

@@ -24,13 +24,12 @@ strict mode rejected the conversion. Invalid input and I/O errors exit with 2.
 ## Portable Markdown
 
 The experimental [Portable Markdown](https://portablemarkdown.com/) exporter
-requires a version newer than 0.5.0. Try it from a checkout of
-[Patitas on GitHub](https://github.com/lbliii/patitas).
+is available in Patitas 0.6.0 and later. Start with a local `guide.md`.
 The same directive translation and snapshot rules apply. Each Markdown file
 becomes a separate PMD 0.1 document with metadata and a normalized body.
 
 ```sh
-uv run python -m patitas.export examples/directives/portable.md --format pmd -o guide.pmd
+python -m patitas.export guide.md --format pmd -o guide.pmd
 ```
 
 Use `--font PATH` to embed a TrueType font you can redistribute. The reference
