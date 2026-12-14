@@ -4,6 +4,7 @@ presentation:
   skin: lagoon
   trusted_capabilities:
   - scripts
+brand: true
 site:
   name: Patitas
   tagline: Python Markdown parser
