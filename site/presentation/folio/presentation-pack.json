@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "folio",
+  "version": "0.1.0",
+  "type": "override",
+  "render_context_api_version": "1",
+  "runtime": ">=0.3.0,<0.5.0",
+  "templates": {
+    "home": "templates/views/home.html"
+  },
+  "assets": [
+    {
+      "role": "styles",
+      "path": "styles/product.css"
+    },
+    {
+      "role": "branding",
+      "path": "branding"
+    }
+  ],
+  "capabilities": [
+    "templates",
+    "styles",
+    "branding"
+  ],
+  "requires_trust": []
+}

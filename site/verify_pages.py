@@ -101,6 +101,50 @@ def write_tag_page(route: str, title: str, links: list[tuple[str, str]]) -> None
         )
 
 
+def verify_product_pages() -> None:
+    """Check the frozen view, cross-links and searchable Markdown for product pages."""
+    home = (public / "index.html").read_text()
+    required = (
+        'class="folio"',
+        'class="nav-search-trigger"',
+        "data-lagoon-switch",
+        'name="paper"',
+        "Heading 1",
+        'id="booktext"',
+        "release-notes",
+    )
+    for marker in required:
+        if marker not in home:
+            raise ValueError(f"Missing folio homepage element {marker}")
+    # Use the publisher's actual mount. A loose file outside the pack is insufficient.
+    pack = "docs-presentation/folio/"
+    stylesheet = f"{prefix}{pack}styles/product.css"
+    for name in (
+        "styles/product.css",
+        "branding/sculpture.jpg",
+        "branding/sculpture-m.jpg",
+    ):
+        asset = public / pack / name
+        if f"{prefix}{pack}{name}" not in home or not asset.is_file() or not asset.stat().st_size:
+            raise ValueError(f"Missing folio asset or link for {name}")
+    entries = json.loads((public / "search.json").read_text())["entries"]
+    indexed = {urlsplit(entry["url"]).path for entry in entries}
+    for section in ("product", "use-cases"):
+        overview = (public / section / "index.html").read_text()
+        for source in (site / "content" / section).glob("*.md"):
+            slug = section if source.stem == "_index" else f"{section}/{source.stem}"
+            path = f"{prefix}{slug}/"
+            html = (public / slug / "index.html").read_text()
+            if stylesheet not in html or 'class="folio inner"' not in html:
+                raise ValueError(f"Missing product theme for {path}")
+            if 'class="intro"' not in html or not (public / slug / "index.md").stat().st_size:
+                raise ValueError(f"Incomplete product view for {path}")
+            if path not in indexed or f'href="{path}"' not in home:
+                raise ValueError(f"Missing search entry or home link for {path}")
+            if slug != section and f'href="{path}"' not in overview:
+                raise ValueError(f"Missing overview link for {path}")
+
+
 def verify_feed(pages: list[dict]) -> None:
     """Check the native feed against published releases before upload."""
     feed = f'<link rel="alternate" type="application/rss+xml" href="{prefix}rss.xml">'
@@ -124,6 +168,7 @@ def verify_feed(pages: list[dict]) -> None:
 
 
 def verify() -> None:
+    verify_product_pages()
     catalog = json.loads((public / "catalog.json").read_text())
     if not catalog["pages"] or not (public / "search.json").stat().st_size:
         raise ValueError("Empty documentation export")
