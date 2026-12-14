@@ -190,6 +190,10 @@ def test_published_links_and_version_tags(public: Path):
         tag = f"tags/{version}/"
         release = f"releases/{version}/"
         assert ORIGIN + MOUNT + release in feed_links
+        # Standalone tag pages do not contain the fragment selected by Furatena's
+        # boosted navigation. They need a full browser navigation from the guide.
+        release_html = (public / release / "index.html").read_text()
+        assert f'<a href="{MOUNT}{tag}" hx-boost="false">' in release_html
         assert MOUNT + tag in pages[release + "index.html"].links
         assert MOUNT + release in pages[tag + "index.html"].links
         assert MOUNT + tag in pages["tags/index.html"].links
