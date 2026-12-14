@@ -19,4 +19,4 @@ python -m patitas.export guide.md -o portable.md --strict
 
 Strict mode stops on unresolved content. Check the diagnostic before retrying. When the export succeeds, open the copy in a CommonMark reader and compare code fences, links, fragments and warning placement. Generated blocks can require fresh snapshots from the original site.
 
-[Read the export contract →](/docs/directives/export/)
+[Read the export contract](/docs/directives/export/)

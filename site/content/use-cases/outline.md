@@ -23,4 +23,4 @@ assert levels == [1, 2, 2]
 
 This example only examines direct children. A visitor can walk deeper when headings inside containers belong in your outline. Test a fenced code example that begins with `#` to confirm it stays out of the menu.
 
-[Walk the syntax tree →](/docs/extending/ast-processing/)
+[Walk the syntax tree](/docs/extending/ast-processing/)

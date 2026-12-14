@@ -21,4 +21,4 @@ print(render(document))
 
 The first line reads `Heading 1`. Change the text to `## Release notes` and compare the level with the HTML heading tag. The tree is immutable. To produce a different document, use a [transformation](/docs/extending/ast-processing/).
 
-[Meet the nodes →](/docs/reference/nodes/)
+[Meet the nodes](/docs/reference/nodes/)

@@ -24,4 +24,4 @@ The CommonMark result is `<h1>Setup</h1>`. The Patitas result adds `id="setup"`,
 
 Select the profile when you create the parser. Existing `Markdown()` calls keep their defaults. Neither profile sanitizes HTML. Review the [output policy](https://github.com/lbliii/patitas/blob/main/docs/security.md#output-sanitization) for user submissions.
 
-[Write compact Markdown →](/docs/directives/compact/)
+[Write compact Markdown](/docs/directives/compact/)
