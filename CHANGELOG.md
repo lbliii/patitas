@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The experimental export command now accepts `--format pmd` for editable
+  Portable Markdown documents with optional TrueType font embedding.
+
 - Check Markdown exports against the reviewed documentation corpus across ten repositories in CI.
 
 - Verify local build provenance before using Furatena output. Pass `--app-root`

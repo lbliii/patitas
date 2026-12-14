@@ -64,6 +64,10 @@ Turn a guide into portable Markdown with the experimental exporter. Run
 See the [mapping and migration guide](site/content/docs/directives/export.md)
 for whole projects and dynamic content.
 
+For experimental Portable Markdown output, run
+`python -m patitas.export guide.md --format pmd -o guide.pmd`.
+Add `--font PATH` to embed a TrueType font for the reference viewer.
+
 ## Security
 
 **Patitas is immune to ReDoS attacks.**
