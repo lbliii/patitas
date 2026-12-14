@@ -42,6 +42,7 @@ jobs:
           "$bin/fura" --app-root site check --content-only --warnings-as-errors
           "$bin/fura" --app-root site export --fresh --release-feed --base-path /patitas --base-url https://lbliii.github.io/patitas
           "$bin/python" site/verify_pages.py
+          "$bin/python" site/verify_previews.py "$FURA_OUTPUT_ROOT/pages" /patitas/
           touch "$FURA_OUTPUT_ROOT/pages/.nojekyll"
 
       - name: Verify published HTML, release tags and links
