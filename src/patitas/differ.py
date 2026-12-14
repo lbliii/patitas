@@ -27,7 +27,6 @@ from dataclasses import dataclass
 from typing import Literal, cast
 
 from patitas.nodes import Block, Document
-from patitas.utils.hashing import subtree_hash
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,7 +57,10 @@ def diff_documents(
     """Structural diff on two Patitas Document trees.
 
     Returns a tuple of ASTChange objects describing the differences.
-    Unchanged subtrees are skipped in O(1) via ``==`` on frozen nodes.
+    Shared nodes are skipped by identity. Separate nodes use structural
+    equality, including their source coordinates. Fenced code may store
+    offsets alone. Callers tracking source changes also need to compare
+    the backing text when those offsets are unchanged.
 
     Algorithm:
         1. Walk both trees in parallel by child index (positional comparison).
@@ -107,8 +109,7 @@ def _diff_children(
             changes.append(
                 ASTChange(kind="removed", path=path, old_node=old_children[i], new_node=None)
             )
-        elif old_children[i] == new_children[i]:
-            # Identical subtree — skip (O(1) for frozen nodes)
+        elif old_children[i] is new_children[i] or old_children[i] == new_children[i]:
             continue
         elif type(old_children[i]) is type(new_children[i]):
             # Same type, different content — modified
@@ -159,8 +160,6 @@ def _diff_nested(
     if not old_children and not new_children:
         return
 
-    # Fast path: identical subtree hash, no deeper change records.
-    if subtree_hash(old_node) == subtree_hash(new_node):
-        return
-
+    # The parents already compared unequal. Compare children directly
+    # instead of hashing both entire subtrees again at each depth.
     _diff_children(old_children, new_children, parent_path, changes, recursive=True)

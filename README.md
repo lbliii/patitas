@@ -105,7 +105,7 @@ html = render(sanitize(doc, policy=web_safe))
 ## Performance
 
 - **652 CommonMark examples** — measure on your machine with `benchmarks/benchmark_vs_mistune.py`; recent Python 3.14.2 free-threaded local runs are in the low tens of milliseconds.
-- **Incremental parsing** — For a 1-char edit in a ~100KB doc, `parse_incremental` is roughly 170x faster than full re-parse in the bundled benchmark (and up to ~430x for edits near the start of the document).
+- **Incremental parsing** — Reuse unaffected blocks for isolated text edits and reparse the full document for ambiguous boundaries.
 - **Parallel scaling** — Free-threaded speedups depend on Python build, hardware, corpus size, and optional comparator packages. Run `python benchmarks/benchmark_parallel.py` to see results on your machine. One recent local run on Python 3.14.2 with 1,000 CommonMark documents:
 
   ```

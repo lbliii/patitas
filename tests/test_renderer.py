@@ -29,6 +29,59 @@ class TestHtmlRenderer:
         assert "Hello World" in html
         assert "</h1>" in html
 
+    def test_heading_collisions_with_explicit_ids(self) -> None:
+        """Both generated and explicit IDs can occupy a later suffix."""
+        from patitas.location import SourceLocation
+        from patitas.nodes import Document, Heading, Text
+        from patitas.renderers.html import HtmlRenderer
+
+        loc = SourceLocation(1, 1)
+        doc = Document(
+            location=loc,
+            children=tuple(
+                Heading(
+                    location=loc,
+                    level=2,
+                    children=(Text(location=loc, content="A & B"),),
+                    explicit_id=explicit,
+                )
+                for explicit in (None, "item-1", None, "item-4", "item-2", None, None)
+            ),
+        )
+        renderer = HtmlRenderer(slugify=lambda text: "item" if text == "A & B" else "other")
+        expected = ["item", "item-1", "item-2", "item-4", "item-2-1", "item-3", "item-5"]
+        for _ in range(2):
+            html = renderer.render(doc)
+            assert html == "".join(f'<h2 id="{slug}">A &amp; B</h2>\n' for slug in expected)
+            assert [h.slug for h in renderer.get_headings()] == expected
+
+    def test_shared_renderer_numbers_each_document_independently(self) -> None:
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        from patitas import Markdown
+        from patitas.renderers.html import HtmlRenderer
+
+        source = "# Returns\n## *Returns*\n### Returns\n"
+        doc = Markdown().parse(source)
+        renderer = HtmlRenderer(source)
+        start = Barrier(4, timeout=10)
+
+        def render() -> None:
+            start.wait()
+            html = renderer.render(doc)
+            assert '<h2 id="returns-1"><em>Returns</em></h2>' in html
+            assert [(h.text, h.slug) for h in renderer.get_headings()] == [
+                ("Returns", "returns"),
+                ("Returns", "returns-1"),
+                ("Returns", "returns-2"),
+            ]
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            futures = [pool.submit(render) for _ in range(4)]
+            for future in futures:
+                future.result()
+
     def test_render_paragraph(self) -> None:
         """Test paragraph rendering."""
         from patitas.location import SourceLocation

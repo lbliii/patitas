@@ -41,7 +41,7 @@ uv run python examples/basic/hello_markdown.py
 | [ast/transform_headings.py](https://github.com/lbliii/patitas/blob/main/examples/ast/transform_headings.py) | Immutable AST transform |
 | [directives/builtin_directives.py](https://github.com/lbliii/patitas/blob/main/examples/directives/builtin_directives.py) | Admonition, dropdown, tabs |
 | [directives/custom_directive.py](https://github.com/lbliii/patitas/blob/main/examples/directives/custom_directive.py) | Add your own directive |
-| [incremental/edit_simulation.py](https://github.com/lbliii/patitas/blob/main/examples/incremental/edit_simulation.py) | Edit a paragraph and reuse unaffected blocks |
+| [incremental/edit_simulation.py](https://github.com/lbliii/patitas/blob/main/examples/incremental/edit_simulation.py) | Check paragraph edits against a full parse and reuse unaffected blocks |
 | [differ/ast_diff.py](https://github.com/lbliii/patitas/blob/main/examples/differ/ast_diff.py) | Structural diff between parses |
 | [plugins/math_and_tables.py](https://github.com/lbliii/patitas/blob/main/examples/plugins/math_and_tables.py) | Tables, math, footnotes |
 | [advanced/parallel_parse.py](https://github.com/lbliii/patitas/blob/main/examples/advanced/parallel_parse.py) | Free-threading safe parallel parse |

@@ -29,7 +29,7 @@ from dataclasses import fields, replace
 from typing import TYPE_CHECKING
 
 from patitas.location import SourceLocation
-from patitas.nodes import Block, BlockQuote, Document, FencedCode, Heading, List, Node, Paragraph
+from patitas.nodes import Block, BlockQuote, Document, FencedCode, Heading, Node, Paragraph
 
 if TYPE_CHECKING:
     from patitas.config import _ParseSettings
@@ -160,6 +160,7 @@ def _parse_incremental(
         or not start <= edit_start <= edit_end <= end - delta
         or (start and new_source[start - 2 : start] != "\n\n")
         or (following and new_source[end - 2 : end] != "\n\n")
+        or "\n" in new_source[edit_start : edit_start + new_length]
         or "]:" in new_source
         or ":::" in new_source
         or "{#" in new_source
@@ -169,15 +170,32 @@ def _parse_incremental(
     # A nested subparser can report locations relative to its own buffer.
     # Never offset those as though they were absolute document positions.
     if delta and any(
-        isinstance(tail, (List, BlockQuote)) and not _can_splice(tail)
-        for tail in old_blocks[first + 1 :]
+        not isinstance(tail, (Paragraph, Heading, FencedCode)) for tail in old_blocks[first + 1 :]
     ):
         return parse_source(new_source)
 
     region = new_source[start:end]
+    # Indented text may join a preceding list or code block. A reference
+    # can resolve outside this region even when no definition is visible.
+    if not region or region[0].isspace() or "[" in region or "\r" in region:
+        return parse_source(new_source)
+
     # Reusing subsequent lines is safe only when their line numbers are unchanged.
     if following and region.count("\n") != following.location.lineno - block.location.lineno:
         return parse_source(new_source)
+
+    # A continuation edit can remove an invisible reference definition.
+    # Keep multiline reuse when no reference can depend on it. For quotes
+    # the opening token is only '>', so allow the rest of the first line
+    # when the following block confirmed the line count above.
+    if edit_end > block.location.end_offset:
+        if following is None:
+            return parse_source(new_source)
+        if "[" in new_source and (
+            not isinstance(block, BlockQuote)
+            or edit_start + new_length > new_source.find("\n", start, end)
+        ):
+            return parse_source(new_source)
 
     try:
         parsed = parse_source(region)
@@ -189,7 +207,11 @@ def _parse_incremental(
                 raise exc from region_error
             raise
 
-    if len(parsed.children) != 1 or not _can_splice(parsed.children[0]):
+    if (
+        len(parsed.children) != 1
+        or type(parsed.children[0]) is not type(block)
+        or not _can_splice(parsed.children[0])
+    ):
         return parse_source(new_source)
 
     replacement = _shift_node(parsed.children[0], start, block.location.lineno - 1)
@@ -209,7 +231,7 @@ def _can_splice(block: Block) -> bool:
             and isinstance(block.children[0], Paragraph)
             and block.children[0].location == block.location
         )
-    return isinstance(block, (Paragraph, Heading))
+    return isinstance(block, Paragraph) or (isinstance(block, Heading) and block.style == "atx")
 
 
 def _find_affected_range(

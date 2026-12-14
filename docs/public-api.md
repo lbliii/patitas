@@ -111,7 +111,10 @@ the next edit. Select the desired profile explicitly when loading saved data.
 - `extract_text`, `extract_excerpt`, `extract_meta_description`
 - `sanitize`, `Policy`
 - `parse_frontmatter`, `extract_body`
-- `parse_incremental`
+- `parse_incremental` reuses blocks for isolated edits to documents created
+  with `parse` and falls back to a full parse for uncertain boundaries.
+  Use the same source filename and directive registry. For configured
+  parsers, prefer `Markdown.parse_incremental` on the same instance.
 - `CONTENT_CONTEXT_MAP`, `context_paths_for`
 
 ### Visitor & transform
@@ -120,7 +123,9 @@ the next edit. Select the desired profile explicitly when loading saved data.
 
 ### Diffing
 
-- `ASTChange`, `diff_documents`
+- `ASTChange`, `diff_documents` compare tree structure. For zero-copy code
+  fences, compare the backing source too. Replacing text with the same
+  length can leave all stored offsets unchanged.
 
 ### Profiling
 

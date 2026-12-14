@@ -159,6 +159,25 @@ class TestDiffDocuments:
         assert changes[1].kind == "added"
         assert isinstance(changes[1].new_node, Paragraph)
 
+    def test_recursive_diff_keeps_exact_paths_and_ignores_unchanged_siblings(self) -> None:
+        from patitas import parse
+
+        old = parse("- alpha\n- beta\n")
+        new = parse("- alpha\n- zeta\n")
+        changes = diff_documents(old, new, recursive=True)
+        assert [(change.kind, change.path) for change in changes] == [
+            ("modified", (0,)),
+            ("modified", (0, 1)),
+            ("modified", (0, 1, 0)),
+            ("modified", (0, 1, 0, 0)),
+        ]
+
+    def test_recursive_diff_reports_parent_only_for_level_change(self) -> None:
+        changes = diff_documents(
+            _doc(_heading(1, "Same")), _doc(_heading(2, "Same")), recursive=True
+        )
+        assert [change.path for change in changes] == [(0,)]
+
     def test_recursive_diff_reports_nested_change(self) -> None:
         old = _doc(
             List(
