@@ -66,6 +66,8 @@ def test_generated_node_examples_are_literal(public: Path):
     assert "```markdown\n:::{name} title\n:option: value\ncontent\n:::\n```" in markdown
     assert '<a href="url" title="title">text</a>' in markdown
     html = (nodes / "index.html").read_text()
+    assert '`<sup><a href="#fn-1">1</a></sup>`' in markdown
+    assert "<code>&lt;sup&gt;" in html
     assert "&amp;lt;sup" not in html
     assert "&amp;lt;img" not in html
     assert "<code>**text**</code>" in html

@@ -104,11 +104,7 @@ class Link(Node):
     """Hyperlink.
 
     Markdown: `[text](url "title")` or `[text][ref]`
-    HTML:
-
-    ```html
-    <a href="url" title="title">text</a>
-    ```
+    HTML: `<a href="url" title="title">text</a>`
 
     """
 
@@ -122,11 +118,7 @@ class Image(Node):
     """Image.
 
     Markdown: `![alt](url "title")`
-    HTML:
-
-    ```html
-    <img src="url" alt="alt" title="title">
-    ```
+    HTML: `<img src="url" alt="alt" title="title">`
 
     """
 
@@ -226,11 +218,7 @@ class FootnoteRef(Node):
     """Footnote reference.
 
     Markdown: `[^1]` or `[^note]`
-    HTML:
-
-    ```html
-    <sup><a href="#fn-1">1</a></sup>
-    ```
+    HTML: `<sup><a href="#fn-1">1</a></sup>`
 
     """
 
