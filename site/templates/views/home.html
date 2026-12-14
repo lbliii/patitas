@@ -1,20 +1,61 @@
-{% extends "layouts/docs_app.html" %}
-{% from "components/marketing.html" import marketing_container %}
-{% block app_content %}
-{% call marketing_container() %}
-<article class="chirp-theme-page__article">
-  <header class="chirp-theme-home__hero-copy" style="max-width: 42rem; margin: 0 auto 2rem">
-    <p class="chirp-theme-home__hero-eyebrow">Patitas · Python Markdown parser</p>
-    <h1 class="chirp-theme-home__hero-title">Read the headings. Render the same document.</h1>
-    <p class="chirp-theme-home__hero-lede">Patitas turns Markdown into a typed tree. Inspect its structure, collect links or build a table of contents before rendering HTML.</p>
-    <p class="chirp-theme-home__actions">
-      <a class="fura-marketing-button fura-marketing-button--primary" href="/docs/get-started/">Parse a document</a>
-      <a class="chirp-theme-home__hero-link" href="/docs/extending/">Explore extensions</a>
-    </p>
-  </header>
-  <div class="prose docs-content chirp-theme-docs-layout__content">
-    {{ node | doc_body | boost_doc_links }}
+{% extends "layouts/showcase.html" %}
+{% from "partials/gilded_icons.html" import gilt_icon %}
+{% block story %}
+<header class="opening">
+  <img class="panorama" alt="" src="/docs-theme/branding/landscape.svg">
+  <div class="wrap">
+    <div class="eyeline">{{ gilt_icon("spark") }} Markdown for Python</div>
+    <h1>Parse Markdown. <em>Keep the structure.</em></h1>
+    <p class="pitch">Inspect headings, links and code in a typed syntax tree. Render the same document as HTML or export a guide to CommonMark.</p>
+    <div class="choices">
+      <a href="/docs/get-started/" class="go">Parse a document {{ gilt_icon("arrow") }}</a>
+      <a href="/product/" class="secondary">See how it works {{ gilt_icon("arrow") }}</a>
+    </div>
   </div>
-</article>
-{% end %}
+</header>
+<section class="wrap demo" aria-label="Compare Markdown profiles">
+  <div class="resultbar">
+    <strong>{{ gilt_icon("code") }} Compare Markdown profiles</strong>
+    <div class="options" role="radiogroup" aria-label="Compare examples">
+      <label><input type="radio" name="comparison" value="a" checked>CommonMark</label>
+      <label><input type="radio" name="comparison" value="b">Patitas</label>
+    </div>
+  </div>
+  <div class="comparison">
+    <div class="sample">
+      <div class="eyeline">Markdown</div>
+      <pre># Release notes</pre>
+      <p>Both profiles read a level-one heading. Compare the opening tag.</p>
+    </div>
+    <div class="sample" aria-live="polite">
+      <div class="first"><div class="eyeline">HTML · CommonMark</div>
+        <pre>&lt;h1&gt;Release notes&lt;/h1&gt;</pre>
+        <p>The heading contains the text without an automatic ID.</p>
+      </div>
+      <div class="second"><div class="eyeline">HTML · Patitas</div>
+        <pre>&lt;h1 id="release-notes"&gt;Release notes&lt;/h1&gt;</pre>
+        <p>The generated ID gives readers a direct link to this section.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="wrap spread">
+  <div><a class="eyeline" href="/product/">Product {{ gilt_icon("arrow") }}</a><h2>From Markdown to a typed tree.</h2></div>
+  <div class="paths">
+        <a href="/product/profiles/"><strong>Markdown profiles {{ gilt_icon("arrow") }}</strong><p>Keep CommonMark output predictable or opt into named directives and generated heading IDs.</p></a>
+        <a href="/product/tree/"><strong>Typed syntax tree {{ gilt_icon("arrow") }}</strong><p>Inspect a heading and render the same document without parsing it twice.</p></a>
+  </div>
+</section>
+<section class="wrap spread rule">
+  <div><a class="eyeline" href="/use-cases/">Use cases {{ gilt_icon("arrow") }}</a><h2>What will you do with Markdown?</h2></div>
+  <div class="paths">
+        <a href="/use-cases/outline/"><strong>Build a page outline {{ gilt_icon("arrow") }}</strong><p>Use typed heading nodes to check document structure before publishing a navigation menu.</p></a>
+        <a href="/use-cases/documentation/"><strong>Write a compact guide {{ gilt_icon("arrow") }}</strong><p>Organize a guide with linked list items that stay legible in a Markdown review.</p></a>
+        <a href="/use-cases/portable/"><strong>Export to CommonMark {{ gilt_icon("arrow") }}</strong><p>Turn a document into portable Markdown and review what changed before moving it to another host.</p></a>
+  </div>
+</section>
+<section class="wrap storybody rule">
+  <h2>Run it locally.</h2>
+  {{ node | doc_body | boost_doc_links }}
+</section>
 {% end %}

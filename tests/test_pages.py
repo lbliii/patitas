@@ -49,7 +49,7 @@ def test_rejects_json_homepage_and_incomplete_guide(tmp_path: Path):
 
 def test_production_build_emits_html_for_guides_and_dated_releases(public: Path):
     assert not _missing_html(public)
-    assert "Read the headings. Render the same document." in (public / "index.html").read_text(
+    assert "Parse Markdown. <em>Keep the structure.</em>" in (public / "index.html").read_text(
         encoding="utf-8"
     )
     assert "Get Started" in (public / "docs/get-started/index.html").read_text(encoding="utf-8")
