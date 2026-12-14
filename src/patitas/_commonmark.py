@@ -413,14 +413,14 @@ class _Export:
         label = f"**{self.inline(title)}**"
         return label + ("\n\n" + body if body else "")
 
-    def convert(self, source: str) -> str:
+    def convert(self, source: str, *, frontmatter: bool = True) -> str:
         """Keep original lines for ordinary Markdown and opaque code or HTML."""
         from patitas.frontmatter import parse_frontmatter
 
         title = ""
         fields = ""
         offset = 0
-        if source.startswith("---\n"):
+        if frontmatter and source.startswith("---\n"):
             metadata, _ = parse_frontmatter(source)
             end = re.search("^---[ \t]*$", source[4:], re.M)
             if isinstance(metadata, dict) and metadata and end:

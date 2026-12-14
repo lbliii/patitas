@@ -21,6 +21,26 @@ outside the source. The command refuses to overwrite existing files. Use
 to standard error with the document name and source line. Exit status 1 means
 strict mode rejected the conversion. Invalid input and I/O errors exit with 2.
 
+## Portable Markdown
+
+Choose `--format pmd` for [Portable Markdown](https://portablemarkdown.com/).
+The same directive translation and snapshot rules apply. Each Markdown file
+becomes a separate PMD 0.1 document with metadata and a normalized body.
+
+```sh
+uv run python -m patitas.export examples/directives/portable.md --format pmd -o guide.pmd
+```
+
+Use `--font PATH` to embed a TrueType font you can redistribute. The reference
+viewer needs a font covering the document text. One face is used for all
+styles. The output has no recorded page layout.
+
+Use `--base-url` with an absolute page URL (or a directory URL ending in
+`/` for source trees) to resolve relative links. Unresolved links become
+text and images become links or alt text. The exporter never reads image
+paths. Review warnings before sharing. PMD-specific line numbers refer to
+the normalized Markdown. Use `--strict` to reject lossy conversions.
+
 ## Export contract
 
 The promise is readable content in source order. Keep the original for editing.
