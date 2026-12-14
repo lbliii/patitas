@@ -4,7 +4,7 @@ Plugins extend Patitas with additional syntax support:
 - table: GFM-style pipe tables
 - strikethrough: ~~deleted~~ syntax
 - task_lists: - [ ] checkboxes (built into core, enabled by default)
-- footnotes: [^1] references
+- footnotes: `[^1]` references
 - math: $inline$ and $$block$$ math
 - autolinks: Automatic URL and email detection
 

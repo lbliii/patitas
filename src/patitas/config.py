@@ -73,7 +73,7 @@ class ParseConfig:
         tables_enabled: Enable GFM table parsing
         strikethrough_enabled: Enable ~~strikethrough~~ syntax
         task_lists_enabled: Enable - [ ] task list items
-        footnotes_enabled: Enable [^ref] footnote references
+        footnotes_enabled: Enable `[^ref]` footnote references
         math_enabled: Enable $inline$ and $$block$$ math
         autolinks_enabled: Enable automatic URL linking
         directive_registry: Registry for directive handlers

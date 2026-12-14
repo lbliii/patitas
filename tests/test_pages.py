@@ -1,14 +1,10 @@
-"""Exercise the deployed site with the optional docs group installed."""
+"""Check the exact Furatena artifact staged for GitHub Pages."""
 
 import json
 import os
 import re
-import shutil
-import subprocess
-import sys
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
-from importlib.util import find_spec
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 
@@ -20,30 +16,15 @@ REPO = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture(scope="module")
-def public(tmp_path_factory) -> Path:
-    # CI must validate the exact directory about to be uploaded.
-    if "PATITAS_PAGES_OUTPUT" in os.environ:
-        return Path(os.environ["PATITAS_PAGES_OUTPUT"])
-    if find_spec("bengal") is None:
-        pytest.skip("local production builds require the docs dependency group")
-    tmp_path = tmp_path_factory.mktemp("pages")
-    site = tmp_path / "site"
-    for folder in ("content", "config", "templates"):
-        shutil.copytree(REPO / "site" / folder, site / folder)
-    shutil.copyfile(REPO / "site" / "build.py", site / "build.py")
-    shutil.copytree(REPO / "src" / "patitas", tmp_path / "src" / "patitas")
-    subprocess.run(
-        [sys.executable, "build.py"],
-        cwd=site,
-        check=True,
-        timeout=120,
-    )
-
-    return site / "public"
+def public() -> Path:
+    output = os.environ.get("PATITAS_PAGES_OUTPUT")
+    if not output:
+        pytest.skip("set PATITAS_PAGES_OUTPUT to the staged guide (docs/architecture-guide.md)")
+    return Path(output)
 
 
 def _missing_html(public: Path) -> list[Path]:
-    # Bengal can emit Markdown and a JSON search index even when HTML rendering fails.
+    # A publisher can emit Markdown and a JSON search index even when HTML rendering fails.
     expected = {public / "index.html", public / "docs/index.html", public / "api/index.html"}
     expected.update(page.with_suffix(".html") for page in public.rglob("index.md"))
     return sorted(
@@ -68,13 +49,26 @@ def test_rejects_json_homepage_and_incomplete_guide(tmp_path: Path):
 
 def test_production_build_emits_html_for_guides_and_dated_releases(public: Path):
     assert not _missing_html(public)
-    assert "Why Use Patitas" in (public / "index.html").read_text(encoding="utf-8")
+    assert "Read the headings. Render the same document." in (public / "index.html").read_text(
+        encoding="utf-8"
+    )
     assert "Get Started" in (public / "docs/get-started/index.html").read_text(encoding="utf-8")
     release = (public / "releases/0.5.0/index.html").read_text(encoding="utf-8")
-    blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', release, re.S)
+    blocks = re.findall(r'<script[^>]* type="application/ld\+json">(.*?)</script>', release, re.S)
     articles = [json.loads(block) for block in blocks]
     article = next(item for item in articles if item["@type"] == "TechArticle")
     assert article["datePublished"].startswith("2026-12-13")
+
+
+def test_generated_node_examples_are_literal(public: Path):
+    nodes = public / "api/patitas/nodes"
+    markdown = (nodes / "index.md").read_text()
+    assert "```markdown\n:::{name} title\n:option: value\ncontent\n:::\n```" in markdown
+    assert '<a href="url" title="title">text</a>' in markdown
+    html = (nodes / "index.html").read_text()
+    assert "&amp;lt;sup" not in html
+    assert "&amp;lt;img" not in html
+    assert "<code>**text**</code>" in html
 
 
 class _Page(HTMLParser):
@@ -165,23 +159,37 @@ def test_published_links_and_version_tags(public: Path):
     }
     home = pages["index.html"]
     assert MOUNT + "rss.xml" in home.links
-    assert MOUNT + "site.webmanifest" in home.links
-    manifest = json.loads((public / "site.webmanifest").read_text(encoding="utf-8"))
+    manifest_url = next(
+        url for url in home.links if urlsplit(url).path.endswith("/site.webmanifest")
+    )
+    assert urlsplit(manifest_url).path == MOUNT + "docs-theme/branding/site.webmanifest"
+    manifest = json.loads((public / "docs-theme/branding/site.webmanifest").read_text())
     for icon in manifest["icons"]:
-        home.links.add(icon["src"])
-    for filename, selector in (("rss.xml", ".//link"), ("sitemap.xml", ".//{*}loc")):
+        home.links.add(urljoin(manifest_url, icon["src"]))
+    legacy = json.loads((public / "site.webmanifest").read_text())
+    assert legacy["start_url"] == MOUNT
+    home.links.update(icon["src"] for icon in legacy["icons"])
+    for filename, selector in (
+        ("rss.xml", ".//link"),
+        ("sitemap.xml", ".//{*}loc"),
+        ("sitemaps/patitas.xml", ".//{*}loc"),
+    ):
         for node in ET.parse(public / filename).findall(selector):
             home.links.add(node.text)
-    search = json.loads((public / "index.json").read_text(encoding="utf-8"))
-    home.links.update(item["url"] for item in search["pages"])
+    search = json.loads((public / "search.json").read_text(encoding="utf-8"))
+    home.links.update(item["url"] for item in search["entries"])
     broken = _broken_links(public, pages)
     assert not broken, "\n".join(sorted(broken))
     # A missing link cannot fail a crawl. Require each release to lead to its
     # exact dotted taxonomy page, and the tag page back to that release.
+    feed = ET.parse(public / "rss.xml")
+    feed_links = {node.text for node in feed.findall(".//item/link")}
+    assert feed_links
     for source in (REPO / "site/content/releases").glob("[0-9]*.md"):
         version = source.stem
         tag = f"tags/{version}/"
         release = f"releases/{version}/"
+        assert ORIGIN + MOUNT + release in feed_links
         assert MOUNT + tag in pages[release + "index.html"].links
         assert MOUNT + release in pages[tag + "index.html"].links
         assert MOUNT + tag in pages["tags/index.html"].links

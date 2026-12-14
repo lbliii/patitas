@@ -24,7 +24,7 @@ Multi-line definitions:
 ```
 
 Features:
-- Numeric or named identifiers: [^1], [^note]
+- Numeric or named identifiers: `[^1]`, `[^note]`
 - Footnotes collected and rendered at end
 - Back-references from footnote to text
 - Multi-paragraph footnotes with indentation
@@ -39,11 +39,11 @@ from patitas.plugins import register_plugin
 
 @register_plugin("footnotes")
 class FootnotesPlugin:
-    """Plugin adding [^1] footnote support.
+    """Plugin adding `[^1]` footnote support.
 
     Footnotes are:
-    1. Parsed as inline references [^id]
-    2. Defined as block elements [^id]: content
+    1. Parsed as inline references `[^id]`
+    2. Defined as block elements `[^id]: content`
     3. Rendered as a footnotes section at document end
 
     Enable via Markdown(plugins=["footnotes"]).

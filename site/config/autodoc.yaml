@@ -1,0 +1,10 @@
+autodoc:
+  github_repo: lbliii/patitas
+  github_branch: main
+  python:
+    enabled: true
+    source_dirs: ["../src/patitas"]
+    output_prefix: api
+    display_name: Patitas API reference
+    include_private: false
+    include_special: false

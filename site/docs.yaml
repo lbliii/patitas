@@ -1,0 +1,51 @@
+presentation:
+  layout: docs
+  skin: lagoon
+  trusted_capabilities:
+  - scripts
+site:
+  name: Patitas
+  tagline: Python Markdown parser
+  description: Patitas turns Markdown into a typed tree. Inspect its structure, collect
+    links or build a table of contents before rendering HTML.
+  mark: P
+  home:
+    cta_primary:
+      label: Parse a document
+      href: /docs/get-started/
+    cta_secondary:
+      label: Explore extensions
+      href: /docs/extending/
+  navigation:
+    documentation:
+      menu_label: Documentation
+      dropdown_href: /docs/
+      overview:
+        href: /docs/
+        kicker: Explore
+        title: Patitas
+        blurb: Patitas turns Markdown into a typed tree. Inspect its structure, collect
+          links or build a table of contents before rendering HTML.
+      links:
+      - href: /docs/get-started/
+        label: Parse a document
+        blurb: Python Markdown parser
+        icon: book-open
+      - href: /docs/extending/
+        label: Explore extensions
+        blurb: Patitas documentation
+        icon: code
+    develop:
+      menu_label: Tools
+      dropdown_href: /develop/
+      overview:
+        href: /develop/
+        kicker: Patitas
+        title: Documentation tools
+        blurb: Explore the catalog and machine-readable reference.
+      links:
+      - href: /develop/
+        label: Catalog and exports
+        blurb: Find Markdown, search and agent resources.
+        icon: code
+mounts: mounts.yaml

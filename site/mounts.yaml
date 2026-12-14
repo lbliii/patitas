@@ -1,0 +1,6 @@
+mounts:
+  - id: patitas
+    label: Patitas
+    content_root: content
+    default: true
+    extensions: [".md"]

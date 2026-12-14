@@ -79,7 +79,7 @@ class Text(Node):
 class Emphasis(Node):
     """Emphasized (italic) text.
 
-    Markdown: *text* or _text_
+    Markdown: `*text*` or `_text_`
     HTML: <em>text</em>
 
     """
@@ -91,7 +91,7 @@ class Emphasis(Node):
 class Strong(Node):
     """Strong (bold) text.
 
-    Markdown: **text** or __text__
+    Markdown: `**text**` or `__text__`
     HTML: <strong>text</strong>
 
     """
@@ -104,7 +104,11 @@ class Link(Node):
     """Hyperlink.
 
     Markdown: `[text](url "title")` or `[text][ref]`
-    HTML: `<a href="url" title="title">text</a>`
+    HTML:
+
+    ```html
+    <a href="url" title="title">text</a>
+    ```
 
     """
 
@@ -118,7 +122,11 @@ class Image(Node):
     """Image.
 
     Markdown: `![alt](url "title")`
-    HTML: `<img src="url" alt="alt" title="title">`
+    HTML:
+
+    ```html
+    <img src="url" alt="alt" title="title">
+    ```
 
     """
 
@@ -174,8 +182,8 @@ class HtmlInline(Node):
 class Role(Node):
     """Inline role (MyST syntax).
 
-    Markdown: {role}`content`
-    Example: {ref}`target`, {kbd}`Ctrl+C`
+    Markdown: `` {role}`content` ``
+    Example: `` {ref}`target` ``, `` {kbd}`Ctrl+C` ``
 
     """
 
@@ -193,7 +201,7 @@ class Role(Node):
 class Strikethrough(Node):
     """Strikethrough (deleted) text.
 
-    Markdown: ~~deleted~~
+    Markdown: `~~deleted~~`
     HTML: <del>deleted</del>
 
     """
@@ -205,7 +213,7 @@ class Strikethrough(Node):
 class Math(Node):
     """Inline math expression.
 
-    Markdown: $E = mc^2$
+    Markdown: `$E = mc^2$`
     HTML: <span class="math">E = mc^2</span>
 
     """
@@ -218,7 +226,11 @@ class FootnoteRef(Node):
     """Footnote reference.
 
     Markdown: `[^1]` or `[^note]`
-    HTML: `<sup><a href="#fn-1">1</a></sup>`
+    HTML:
+
+    ```html
+    <sup><a href="#fn-1">1</a></sup>
+    ```
 
     """
 
@@ -252,7 +264,7 @@ type Inline = (
 class Heading(Node):
     """ATX or setext heading.
 
-    Markdown: # Heading or Heading\n======
+    Markdown: `# Heading` or a line of text underlined with `======`
     HTML: <h1>Heading</h1>
 
     Supports MyST-compatible explicit anchor syntax: ## Title {#custom-id}
@@ -415,7 +427,14 @@ class HtmlBlock(Node):
 class Directive[TOptions: DirectiveOptions](Node):
     """Block directive (MyST syntax).
 
-    Markdown: :::{name} title\n:option: value\ncontent\n:::
+    Markdown:
+
+    ```markdown
+    :::{name} title
+    :option: value
+    content
+    :::
+    ```
 
     Generic over options type for full type safety. Use Directive[YourOptions]
     to get typed options access in handlers.

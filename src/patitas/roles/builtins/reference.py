@@ -5,8 +5,8 @@ Provides roles for linking to other parts of the documentation:
 - doc: Reference to another document
 
 Example:
-See {ref}`installation-guide` for setup.
-Read the {doc}`/getting-started` guide.
+See `` {ref}`installation-guide` `` for setup.
+Read the `` {doc}`/getting-started` `` guide.
 
 """
 
@@ -21,14 +21,14 @@ if TYPE_CHECKING:
 
 
 class RefRole:
-    """Handler for {ref}`target` role.
+    """Handler for `` {ref}`target` `` role.
 
     Creates a cross-reference to a labeled target. The target
     is resolved during rendering based on the document structure.
 
     Syntax:
-        {ref}`target` - Uses target as both ID and display text
-        {ref}`display text <target>` - Custom display text
+        `` {ref}`target` `` - Uses target as both ID and display text
+        `` {ref}`display text <target>` `` - Custom display text
 
     Thread Safety:
         Stateless handler. Safe for concurrent use.
@@ -84,14 +84,14 @@ class RefRole:
 
 
 class DocRole:
-    """Handler for {doc}`path` role.
+    """Handler for `` {doc}`path` `` role.
 
     Creates a link to another document. The path is resolved
     relative to the current document.
 
     Syntax:
-        {doc}`/path/to/doc` - Link to document
-        {doc}`display text </path/to/doc>` - Custom display text
+        `` {doc}`/path/to/doc` `` - Link to document
+        `` {doc}`display text </path/to/doc>` `` - Custom display text
 
     Thread Safety:
         Stateless handler. Safe for concurrent use.

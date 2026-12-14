@@ -1,6 +1,6 @@
 """RoleHandler protocol for extensible inline markup.
 
-Roles are inline directives using MyST syntax: {role}`content`
+Roles are inline directives using MyST syntax: `` {role}`content` ``
 Implement the RoleHandler protocol to create custom roles.
 
 Thread Safety:
@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 class RoleHandler(Protocol):
     """Protocol for role implementations.
 
-    Roles are inline directives like {ref}`target` or {kbd}`Ctrl+C`.
+    Roles are inline directives like `` {ref}`target` `` or `` {kbd}`Ctrl+C` ``.
     They produce inline AST nodes rather than block nodes.
 
     Attributes:
