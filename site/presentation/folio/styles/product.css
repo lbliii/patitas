@@ -230,13 +230,13 @@ body.fura-root[data-fura-presentation] {
     width: fit-content;
   }
   & .cta {
-    background: var(--ink);
-    color: var(--bg);
+    background: var(--kit-button, var(--ink));
+    color: var(--kit-label, var(--bg));
     padding: 16px 24px;
   }
   & .cta:hover {
-    text-decoration: none;
-    filter: brightness(1.12);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
   & .under {
     text-underline-offset: 6px;
@@ -309,7 +309,7 @@ body.fura-root[data-fura-presentation] {
   & .cta {
     margin: auto;
     border-radius: 90px;
-    background: var(--accent);
+    background: var(--kit-button, var(--accent));
     padding: 14px 25px;
     box-shadow: 0 4px #692710;
     font-size: 18px;
@@ -846,8 +846,8 @@ body.fura-root[data-fura-presentation] {
   }
   & .cta {
     margin: 0;
-    background: var(--ink);
-    color: white;
+    background: var(--kit-button, var(--ink));
+    color: var(--kit-label, white);
     padding: 16px 22px;
     box-shadow: none;
     border-radius: 3px;
@@ -857,7 +857,7 @@ body.fura-root[data-fura-presentation] {
     font: 500 16px var(--sans);
   }
   & .cta:hover {
-    background: var(--accent);
+    background: var(--kit-button, var(--accent));
   }
   & .chapter {
     padding: 80px 0;
@@ -1000,8 +1000,8 @@ body.fura-root[data-fura-presentation] {
       max-width: 35ch;
     }
     & .imprint .cta {
-      background: white;
-      color: #131421;
+      background: var(--kit-button, white);
+      color: var(--kit-label, #131421);
       font-size: 15px !important;
     }
     & .imprint .under {
@@ -1057,7 +1057,7 @@ body.fura-root[data-fura-presentation] {
     inset: 0;
     background:
       linear-gradient(180deg, #10112940, transparent 15%),
-      radial-gradient(ellipse 58% 63% at 14% 44%, #e5e5fd85, transparent 75%);
+      radial-gradient(ellipse 52% 54% at 13% 46%, #eeeefebb 35%, transparent 78%);
     z-index: -1;
   }
   & .imprint .kicker {
@@ -1360,6 +1360,6 @@ html:is([data-theme="dark"], [data-theme="oled"]) #page-root .folio {
   }
 }
 html:is([data-theme="dark"], [data-theme="oled"]) #page-root .folio .imprint .cta {
-  background: #fff;
-  color: #161627;
+  background: var(--kit-button, #fff);
+  color: var(--kit-label, #161627);
 }
