@@ -1,8 +1,64 @@
-/* Product surfaces opt in. Articles and the search dialog inherit Lagoon. */
-#page-root .folio {
+/* Shared identity for the site, search and the Lagoon reader. */
+body.fura-root[data-fura-presentation] {
   --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --mono: "SFMono-Regular", Menlo, Consolas, monospace;
   --book: Georgia, "Times New Roman", serif;
+  --head: "Times New Roman", Times, serif;
+  --ink: light-dark(#121321, #f3f2ff);
+  --bg: light-dark(#f2f1f6, #171724);
+  --accent: light-dark(#3635aa, #b9beff);
+  --heading-weight: 400;
+  --paper: var(--bg);
+  --top: var(--bg);
+  --card: color-mix(in srgb, var(--bg), light-dark(white, black) 35%);
+  --quiet: color-mix(in srgb, var(--ink) 76%, var(--bg));
+  --hair: color-mix(in srgb, var(--ink) 22%, var(--bg));
+  --fine: var(--hair);
+  --muted: var(--quiet);
+  --jade: var(--accent);
+  --gold: var(--accent);
+  --selection: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  --wash: var(--selection);
+  --interface: var(--sans);
+  --code: #1d1e30;
+  --vignette: linear-gradient(118deg, var(--bg), var(--selection));
+}
+#page-root .site-chrome.folio {
+  min-height: 0;
+  overflow: visible;
+}
+#page-root .site-chrome footer {
+  padding-block: 24px;
+}
+#page-root .lagoon-bar .site-chrome header {
+  height: 68px;
+  margin-inline: 0;
+  padding-inline: max(5vw, (100vw - 1160px) / 2);
+  border-bottom: 1px solid var(--hair);
+}
+#page-root .lagoon-bar .site-chrome .logo {
+  color: var(--ink);
+}
+#page-root .lagoon-bar .site-chrome .logo svg {
+  background: transparent;
+}
+#page-root:has(.lagoon-bar) {
+  --bar-height: 68px;
+  background: var(--bg);
+  color: var(--ink);
+}
+@media (max-width: 720px) {
+  #page-root .lagoon-bar .site-chrome header {
+    height: auto;
+    padding-block: 12px;
+    row-gap: 10px;
+  }
+  #page-root:has(.lagoon-bar) {
+    --bar-height: 94px;
+  }
+}
+
+#page-root .folio {
   font: 400 16px/normal var(--sans);
   text-align: left;
   -webkit-font-smoothing: antialiased;
@@ -174,13 +230,13 @@
     width: fit-content;
   }
   & .cta {
-    background: var(--ink);
-    color: var(--bg);
+    background: var(--kit-button, var(--ink));
+    color: var(--kit-label, var(--bg));
     padding: 16px 24px;
   }
   & .cta:hover {
-    text-decoration: none;
-    filter: brightness(1.12);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
   & .under {
     text-underline-offset: 6px;
@@ -235,12 +291,6 @@
     color: var(--bg);
     background: var(--ink);
   }
-  & {
-    --bg: #ffefd2;
-    --ink: #173e39;
-    --head: Georgia, "Times New Roman", serif;
-    --accent: #ae351c;
-  }
   & header {
     height: 82px;
   }
@@ -259,7 +309,7 @@
   & .cta {
     margin: auto;
     border-radius: 90px;
-    background: var(--accent);
+    background: var(--kit-button, var(--accent));
     padding: 14px 25px;
     box-shadow: 0 4px #692710;
     font-size: 18px;
@@ -313,9 +363,6 @@
     min-height: 5.25em;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-  }
-  &.inner {
-    min-height: 100vh;
   }
   &.inner article {
     padding: 0 var(--g);
@@ -753,12 +800,6 @@
       font-size: 10px;
     }
   }
-  & {
-    --ink: #121321;
-    --bg: #f2f1f6;
-    --accent: #3635aa;
-    --head: "Times New Roman", Times, serif;
-  }
   & .logo,
   & nav {
     font: 500 15px var(--sans);
@@ -805,8 +846,8 @@
   }
   & .cta {
     margin: 0;
-    background: var(--ink);
-    color: white;
+    background: var(--kit-button, var(--ink));
+    color: var(--kit-label, white);
     padding: 16px 22px;
     box-shadow: none;
     border-radius: 3px;
@@ -816,7 +857,7 @@
     font: 500 16px var(--sans);
   }
   & .cta:hover {
-    background: var(--accent);
+    background: var(--kit-button, var(--accent));
   }
   & .chapter {
     padding: 80px 0;
@@ -959,8 +1000,8 @@
       max-width: 35ch;
     }
     & .imprint .cta {
-      background: white;
-      color: #131421;
+      background: var(--kit-button, white);
+      color: var(--kit-label, #131421);
       font-size: 15px !important;
     }
     & .imprint .under {
@@ -1016,7 +1057,7 @@
     inset: 0;
     background:
       linear-gradient(180deg, #10112940, transparent 15%),
-      radial-gradient(ellipse 58% 63% at 14% 44%, #e5e5fd85, transparent 75%);
+      radial-gradient(ellipse 52% 54% at 13% 46%, #eeeefebb 35%, transparent 78%);
     z-index: -1;
   }
   & .imprint .kicker {
@@ -1296,9 +1337,6 @@ html:is([data-theme="dark"], [data-theme="oled"]) #page-root .folio .switch svg 
   }
 }
 html:is([data-theme="dark"], [data-theme="oled"]) #page-root .folio {
-  --bg: #171724;
-  --ink: #f3f2ff;
-  --accent: #b9beff;
   & .foliohero {
     color: white;
   }
@@ -1322,6 +1360,6 @@ html:is([data-theme="dark"], [data-theme="oled"]) #page-root .folio {
   }
 }
 html:is([data-theme="dark"], [data-theme="oled"]) #page-root .folio .imprint .cta {
-  background: #fff;
-  color: #161627;
+  background: var(--kit-button, #fff);
+  color: var(--kit-label, #161627);
 }

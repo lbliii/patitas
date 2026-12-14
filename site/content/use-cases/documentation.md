@@ -22,4 +22,4 @@ weight: 11
 
 Read the bullet labels in the source. Preview with the Patitas profile and a host that supports these directives. Follow both links and check that each description appears with the correct card. For readers without directive support, prepare a [portable copy](/use-cases/portable/).
 
-[Explore cards, steps and tabs →](/docs/directives/compact/)
+[Explore cards, steps and tabs](/docs/directives/compact/)
