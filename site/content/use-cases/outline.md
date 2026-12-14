@@ -10,8 +10,7 @@ weight: 10
 ## Inspect top-level blocks
 
 ```python
-from patitas import parse
-from patitas.nodes import Heading
+from patitas import Heading, parse
 
 doc = parse("# Handbook\n\n## Install\n\n## Run")
 levels = [block.level for block in doc.children

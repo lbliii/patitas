@@ -36,7 +36,8 @@ uv run python examples/basic/hello_markdown.py
 |---------|---------------|
 | [basic/hello_markdown.py](https://github.com/lbliii/patitas/blob/main/examples/basic/hello_markdown.py) | Parse + render in 3 lines |
 | [basic/markdown_class.py](https://github.com/lbliii/patitas/blob/main/examples/basic/markdown_class.py) | High-level API (mistune-like) |
-| [notebooks/parse_notebook.py](https://github.com/lbliii/patitas/blob/main/examples/notebooks/parse_notebook.py) | Jupyter .ipynb parsing, zero deps |
+| [basic/profiles.py](https://github.com/lbliii/patitas/blob/main/examples/basic/profiles.py) | Compare Markdown profiles and apply an edit |
+| [notebooks/parse_notebook.py](https://github.com/lbliii/patitas/blob/main/examples/notebooks/parse_notebook.py) | Read a `.ipynb` file without running Jupyter |
 | [ast/typed_ast_walk.py](https://github.com/lbliii/patitas/blob/main/examples/ast/typed_ast_walk.py) | Visitor: collect headings for TOC |
 | [ast/transform_headings.py](https://github.com/lbliii/patitas/blob/main/examples/ast/transform_headings.py) | Immutable AST transform |
 | [directives/builtin_directives.py](https://github.com/lbliii/patitas/blob/main/examples/directives/builtin_directives.py) | Admonition, dropdown, tabs |
@@ -51,7 +52,7 @@ uv run python examples/basic/hello_markdown.py
 ## Requirements
 
 - `pip install patitas` (or `uv sync` in repo)
-- Optional: `pip install patitas[syntax]` for syntax highlighting in code blocks
+- Optional: `pip install 'patitas[syntax]'` for syntax highlighting in code blocks
 
 ## See Also
 

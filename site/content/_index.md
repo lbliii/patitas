@@ -7,18 +7,21 @@ layout: home
 **Beta · Python 3.14+**
 
 ```bash
-pip install patitas
+python -m pip install patitas
 ```
 
 ```python
-from patitas import parse, render
+from patitas import Heading, extract_text, parse, render
 
-document = parse("# Release notes")
-print(document.children[0].level)
-print(render(document))
+source = "# Release notes\n\n## Install"
+doc = parse(source)
+for block in doc.children:
+    if isinstance(block, Heading):
+        print(block.level, extract_text(block))
+print(render(doc, source=source), end="")
 ```
 
-The first line is `1`. The HTML contains a heading with the ID `release-notes`.
+The outline lists both headings. The HTML includes the IDs `release-notes` and `install`.
 Default rendering preserves raw HTML and URLs. For user submissions, review the
 [output sanitization policy](https://github.com/lbliii/patitas/blob/main/docs/security.md#output-sanitization)
 before displaying the result.
