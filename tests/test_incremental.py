@@ -2,6 +2,8 @@
 
 import threading
 
+import pytest
+
 from patitas import parse
 from patitas.incremental import (
     _adjust_offsets,
@@ -162,6 +164,49 @@ class TestShiftBlockOffset:
 
 class TestParseIncremental:
     """Integration tests that compare incremental results to full re-parse."""
+
+    @pytest.mark.parametrize(
+        ("source", "before", "replacement"),
+        [
+            ("# Home\n\nFirst.\n\n## One\n\nLast.\n", "One", "Two"),
+            ("# Home\n\nA **bold** word.\n\nEnd.\n", "bold", "longer"),
+            ("# Home\n\n> A quoted\n> phrase.\n\nTail.\n", "quoted", "worded"),
+            ("Intro.\n\nFollowing.\n\nLast.\n", "Intro.", "```text"),
+            ("Intro.\n\nFollowing.\n\nLast.\n", "Intro.", "<div>"),
+            ("First line.\n\n# Title\n", " ", "\n"),
+            ("One.\n\nTwo.\n\nThree.\n", "\n\n", " "),
+            ("One.\n\nTwo.\n\nThree.\n", "Two.\n\n", ""),
+            ("One.\n\nSecond\nline.\n\nThree.\n", "Second", "Other"),
+            ("One.\n\nSecond\nline.\n\nThree.\n", "line", "other"),
+            ("First.\n\nA [link][x].\n\n[x]: /old/\n", "old", "new"),
+            ("[use][x]\n\nA.\n\n[x]: /target\n", "[x]: /target", ""),
+            ("[use][x]\n\n> quote\n\n[x]: /target\n", "[x]: /target", ""),
+            ("[a]: /path/\n\nSee [a].\n", "See", "Read"),
+            ("Top.\n\n```py\nx = 1\n```\n\nEnd.\n", "1", "22"),
+            ("Top.\n\n> ```py\n> x = 1\n> ```\n", "Top", "Longer"),
+            ("Top.\n\nA.\n\nEnd.\n", "A.", "    indented"),
+            ("Top.\n\n- item\n- other\n\nEnd.\n", "other", "changed"),
+        ],
+    )
+    def test_edit_matches_entire_fresh_tree(
+        self, source: str, before: str, replacement: str
+    ) -> None:
+        start = source.index(before)
+        end = start + len(before)
+        updated = source[:start] + replacement + source[end:]
+        old = parse(source, source_file="doc.md")
+        result = parse_incremental(updated, old, start, end, len(replacement), source_file="doc.md")
+        assert result == parse(updated, source_file="doc.md")
+
+    def test_same_width_edit_reuses_neighbors_and_rebases_both_line_numbers(self) -> None:
+        source = "# First\n\nSecond **bold** line.\n\n## Last\n"
+        old = parse(source)
+        start = source.index("bold")
+        updated = source.replace("bold", "text")
+        result = parse_incremental(updated, old, start, start + 4, 4)
+        assert result == parse(updated)
+        assert result.children[0] is old.children[0]
+        assert result.children[-1] is old.children[-1]
 
     def test_modify_middle_paragraph(self) -> None:
         old_source = "# Title\n\nFirst paragraph.\n\nSecond paragraph.\n\nThird paragraph.\n"
@@ -630,8 +675,6 @@ class TestFailureModes:
 
         monkeypatch.setattr(patitas, "parse", always_fail)
 
-        import pytest
-
         # Region parse fails AND the fallback full parse fails — must raise,
         # not silently return, and must chain the region error as the cause.
         with pytest.raises(ValueError, match="total boom") as exc_info:
@@ -648,8 +691,6 @@ class TestFailureModes:
             raise ValueError("bounds boom")
 
         monkeypatch.setattr(patitas, "parse", always_fail)
-
-        import pytest
 
         # Invalid bounds route straight to the full re-parse; if that fails the
         # error must surface (no opaque swallow).

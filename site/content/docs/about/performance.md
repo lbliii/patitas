@@ -49,8 +49,8 @@ installed comparator packages.
 
 **Incremental parsing** can reuse unaffected blocks when editing an isolated
 paragraph, heading or simple quote. Changing profiles, editing across blocks or
-using custom directive handlers can require a full parse. Measure both paths
-with the editor benchmark above.
+using custom directive handlers can require a full parse. The benchmark compares a
+fixed-width edit with a full parse and checks tree equality before timing.
 
 **Pathological input:** Patitas completes in O(n) regardless of input.
 

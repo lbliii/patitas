@@ -23,12 +23,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fall back to a full parse for edits involving uncertain Markdown boundaries,
+  removed references or nested source coordinates.
+
 - Restore dotted release tag links, heading anchors, repository references and
   feed discovery on the documentation site. Check rendered links before upload.
 
 - Keep explicit directives working with host registries that predate compact
   groups. Restore the HTML homepage, guide indexes and dated release notes
   on the Patitas documentation site.
+
+### Changed
+
+- Recursive AST comparisons descend directly into unequal containers to avoid
+  repeated subtree hashing. HTML rendering resumes heading suffix numbering
+  at the last allocation for each name in a document.
 
 ## [0.5.0] - 2026-12-13
 

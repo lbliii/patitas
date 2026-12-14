@@ -125,6 +125,6 @@ The performance gap is **architectural**, not a bug. Patitas trades raw speed fo
 - O(n) lexing (FSM, no regex backtracking); bounded nesting depth on untrusted input
 - Typed, immutable AST
 - Full thread-safety (free-threading)
-- Incremental re-parse (~170x faster for small edits; up to ~430x near the document start)
+- Incremental re-parse for isolated text edits with a full-parse fallback
 
 The highest-leverage fix is **caching ParseConfig** to avoid repeated ContextVar lookups. List parsing optimization is the next best target. Beyond that, Cython or accepting the 2x gap as the cost of safety and type safety are the main options.

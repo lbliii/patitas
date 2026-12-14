@@ -21,8 +21,7 @@ icon: git-compare
 # AST Diffing
 
 Compare two Document trees and get a changeset describing what was added,
-removed, or modified. Built on frozen dataclasses, so identical subtrees
-are skipped in O(1).
+removed, or modified. Shared frozen nodes can be skipped by identity.
 
 ## Quick Start
 
@@ -40,12 +39,13 @@ for change in changes:
 ## diff_documents()
 
 ```python
-def diff_documents(old: Document, new: Document) -> tuple[ASTChange, ...]
+def diff_documents(old: Document, new: Document, *, recursive: bool = False) -> tuple[ASTChange, ...]
 ```
 
 **Parameters:**
 - `old`: The original Document AST
 - `new`: The modified Document AST
+- `recursive`: Also report changes within supported containers.
 
 **Returns:** Tuple of `ASTChange` objects describing the differences.
 
@@ -74,7 +74,7 @@ class ASTChange:
 
 The differ walks both trees in parallel by child index:
 
-1. If nodes are equal (`==`), skip the subtree — frozen nodes make this O(1)
+1. Skip shared nodes immediately and compare distinct nodes by value
 2. If nodes are the same type but different content, emit `modified`
 3. If nodes are different types, emit `removed` + `added`
 4. If one tree has more children, emit `added` or `removed` for the extras
@@ -86,7 +86,9 @@ algorithm. It's fast because it leverages the known AST schema.
 
 ### Incremental Builds
 
-Only re-render pages whose AST actually changed:
+A fenced code block can store offsets into the source instead of a copy
+of its text. Replacing `x = 1` with `x = 2` leaves those offsets unchanged.
+Include the source in your comparison when deciding whether to render.
 
 ```python
 from patitas import parse, render, diff_documents
@@ -97,10 +99,9 @@ new_doc = parse(new_source)
 # Compare against cached AST
 changes = diff_documents(cached_doc, new_doc)
 
-if changes:
-    # Content changed — re-render
+if changes or cached_source != new_source:
     html = render(new_doc, source=new_source)
-    update_cache(new_doc, html)
+    update_cache(new_doc, new_source, html)
 else:
     # Identical — skip rendering entirely
     html = cached_html
@@ -134,18 +135,13 @@ re-render is needed:
 previous_doc = parse(previous_source)
 current_doc = parse(current_source)
 
-if diff_documents(previous_doc, current_doc):
+if diff_documents(previous_doc, current_doc) or previous_source != current_source:
     # Something changed — update the preview
     update_preview(render(current_doc, source=current_source))
 ```
 
 ## Performance
 
-The frozen-node fast path makes diffing significantly cheaper than
-re-parsing:
-
-- **Identical trees**: ~0.002 ms (single equality check on the root)
-- **Small changes**: ~0.01 ms for a few modified blocks
-- **Large documents (100+ blocks)**: ~0.2 ms with scattered changes
-
-Diffing is typically 15–60x faster than parsing the same document.
+Recursive diffs compare children directly once their parents differ.
+A length change near the start of a document can move all later nodes,
+so even unchanged text can produce many location changes.

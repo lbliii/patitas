@@ -1,6 +1,6 @@
 """Benchmark incremental parsing vs full parse.
 
-Compares parse_incremental (O(change)) vs full parse for small edits
+Compares incremental and full parsing for a fixed-width edit
 in a large document.
 
 Run with:
@@ -24,7 +24,7 @@ try:
         new_length = 1
 
         def incremental_parse():
-            parse_incremental(
+            return parse_incremental(
                 new_source,
                 previous,
                 edit_start,
@@ -32,6 +32,8 @@ try:
                 new_length,
             )
 
+        # Compare every location and child before timing the fast path.
+        assert incremental_parse() == parse(new_source)
         benchmark(incremental_parse)
 
     @pytest.mark.benchmark(group="parse-incremental")

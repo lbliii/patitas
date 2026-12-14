@@ -84,8 +84,9 @@ mistune              not installed
 Comparator packages are optional. If `mistune` or `markdown-it-py` is not
 installed, the quick runner reports that package as skipped instead of failing.
 
-**Incremental parsing** — for a 1-char edit in a ~100KB doc, the bundled
-benchmark has shown `parse_incremental` roughly 200x faster than full `parse`.
+**Incremental parsing** — the bundled benchmark checks the full tree for a
+one-character replacement in a block quote before timing it. Edits that move
+later nodes or require a full parse have different costs.
 
 ## Why Patitas Prioritizes Safety
 
@@ -93,7 +94,7 @@ benchmark has shown `parse_incremental` roughly 200x faster than full `parse`.
 2. **Zero-copy code blocks**: AST stores offsets, not content copies
 3. **StringBuilder pattern**: O(n) string building vs concatenation
 4. **Immutable AST**: No defensive copying, safe to share
-5. **Incremental re-parse**: O(change) for editor workflows
+5. **Incremental re-parse**: reuse unaffected blocks for isolated text edits
 
 ## Reproducibility
 

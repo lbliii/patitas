@@ -18,6 +18,7 @@ print("New document blocks:", len(new_doc.children))
 print()
 # The longer replacement moves the following paragraph's source location.
 assert new_doc == parse(new_source)
+assert new_doc.children[0] is doc.children[0]
 print("Heading reused:", doc.children[0] is new_doc.children[0])
 print("First paragraph changed:", doc.children[1] is not new_doc.children[1])
 shift = new_doc.children[2].location.offset - doc.children[2].location.offset

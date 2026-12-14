@@ -128,6 +128,9 @@ class RenderContext:
     seen_slugs: set[str] = field(default_factory=set)
     footnote_defs: dict[str, FootnoteDef] = field(default_factory=dict)
     footnote_refs: list[str] = field(default_factory=list)
+    _next_suffix: dict[str, int] = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
 
 
 # Thread-safe storage for the most recent RenderContext per execution context.
@@ -321,17 +324,24 @@ class HtmlRenderer:
             return
 
         # Extract plain text for slug
-        text = extract_text(heading, source=self._source)
+        if len(heading.children) == 1 and isinstance(heading.children[0], Text):
+            text = heading.children[0].content
+        else:
+            text = extract_text(heading, source=self._source)
 
         # Use explicit ID if provided, otherwise generate slug
         slug = heading.explicit_id or self._slugify(text)
 
-        # Ensure unique slug
-        original_slug = slug
-        counter = 1
-        while slug in ctx.seen_slugs:
-            slug = f"{original_slug}-{counter}"
-            counter += 1
+        # Slugs are only added during a render. Resume after the last
+        # allocation, but still skip names claimed by other headings.
+        if slug in ctx.seen_slugs:
+            base = slug
+            counter = ctx._next_suffix.get(base, 1)
+            slug = f"{base}-{counter}"
+            while slug in ctx.seen_slugs:
+                counter += 1
+                slug = f"{base}-{counter}"
+            ctx._next_suffix[base] = counter + 1
         ctx.seen_slugs.add(slug)
 
         # Collect heading info for TOC
