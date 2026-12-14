@@ -19,7 +19,7 @@ icon: cpu
 
 # Architecture
 
-Patitas uses a three-stage pipeline: Lexer → Parser → Renderer.
+Follow a heading from the first `#` in the source to the link target in the rendered page.
 
 ## Overview
 
@@ -35,108 +35,80 @@ flowchart LR
 
 ## Lexer
 
-The lexer is a state-machine tokenizer. No regex.
-
-**Key features:**
-- O(n) guaranteed time complexity
-- No backtracking
-- No ReDoS vulnerabilities
-- Single-pass scanning
-
-**Token types:**
-- Block boundaries (paragraphs, headings, lists)
-- Inline markers (emphasis, links, code)
-- Literals (text, code content)
+The lexer scans the source and emits tokens with source locations. You can
+inspect them directly when diagnosing how a line was recognized.
 
 ```python
-from patitas.lexer import Lexer
+from patitas import Lexer
 
-lexer = Lexer("# Hello **World**")
-for token in lexer:
-    print(token.type, token.value)
+source = "# Release notes"
+for token in Lexer(source).tokenize():
+    print(token.type.name, repr(token.value))
+```
+
+```text
+ATX_HEADING '# Release notes'
+EOF ''
 ```
 
 ## Parser
 
-The parser consumes tokens to build the AST.
-
-**Key features:**
-- Recursive descent parsing
-- Immediate AST construction
-- No intermediate representations
-- Frozen dataclass nodes
-
-**Parsing strategy:**
-1. Scan for block structure
-2. Parse block content
-3. Parse inline elements within blocks
-4. Build immutable node tree
+Use `parse()` to run the lexer and parser together. The parser identifies
+blocks such as headings, paragraphs and lists, then parses inline content
+such as emphasis and links within them.
 
 ```python
-from patitas.parser import Parser
+from patitas import parse
 
-parser = Parser("# Hello")
-doc = parser.parse()
+doc = parse(source)
 ```
 
 ## AST
 
-The Abstract Syntax Tree uses frozen dataclasses with slots.
-
-**Why frozen?**
-- Thread-safe by default
-- Hashable (can be cached)
-- Prevents accidental mutation
-
-**Why slots?**
-- Reduced memory footprint
-- Faster attribute access
+The abstract syntax tree (AST) represents each block as a typed node.
+A heading stores its level separately from the inline content of its label.
+Nodes are frozen, slotted dataclasses with tuples of children. A
+[transformation](/docs/extending/ast-processing/) can build a new tree
+while other readers continue to use the original.
 
 ```python
-@dataclass(frozen=True, slots=True)
-class Heading:
-    level: int
-    children: tuple[Inline, ...]
-    location: SourceLocation | None = None
+from patitas import Heading, extract_text
+
+heading = doc.children[0]
+assert isinstance(heading, Heading)
+assert heading.level == 1
+assert extract_text(heading) == "Release notes"
 ```
 
 ## Renderer
 
-The HTML renderer traverses the AST using pattern matching.
-
-**Key features:**
-- StringBuilder for O(n) output
-- Zero-copy text extraction where possible
-- Pluggable highlighter and icon resolver
+The HTML renderer visits the tree. With the default configuration it
+generates an ID from the heading text.
 
 ```python
-from patitas.renderers.html import HtmlRenderer
+from patitas import render
 
-renderer = HtmlRenderer(source=source_text)
-html = renderer.render(doc)
+assert render(doc, source=source) == '<h1 id="release-notes">Release notes</h1>\n'
 ```
+
+For untrusted input, [sanitize the tree](/docs/get-started/quickstart/)
+before rendering. The lexer avoids regex backtracking, but some inputs
+still require [resource limits](https://github.com/lbliii/patitas/blob/main/docs/security.md#known-limitations).
 
 ## Extension Points
 
 ### Highlighter Protocol
 
-```python
-class Highlighter(Protocol):
-    def highlight(self, code: str, lang: str) -> str: ...
-```
+A highlighter receives the contents of a code block and its language.
+Install `'patitas[syntax]'` to use Rosettes.
 
 ### IconResolver Protocol
 
-```python
-class IconResolver(Protocol):
-    def resolve(self, name: str) -> str | Inline | None: ...
-```
+An icon resolver lets a host application supply the icons for a document
+without putting its icon library in the parser.
 
 ### DirectiveHandler Protocol
 
-```python
-class DirectiveHandler(Protocol):
-    name: str
-    def parse(self, ...) -> Block | None: ...
-    def render(self, ...) -> None: ...
-```
+A directive handler gives a named block its own parsing and rendering rules.
+The [custom directive guide](/docs/extending/custom-directives/) walks through
+registering a handler.

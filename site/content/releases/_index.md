@@ -27,6 +27,7 @@ Release history and changelogs.
 
 ## Latest Release
 
+- [0.6.0](/releases/0.6.0/) — Experimental Portable Markdown export, incremental parsing fixes and refreshed guides (2026-12-14)
 - [0.5.0](/releases/0.5.0/) — Markdown profiles, compact groups and CommonMark export (2026-12-13)
 - [0.4.0](/releases/0.4.0/) — Content linting, sanitizer XSS fix, directive rendering fix, nesting limits (2026-06-15)
 - [0.3.5](/releases/0.3.5/) — O(log n) line lookup, benchmark suite, excerpt/directive fixes (2026-03-09)

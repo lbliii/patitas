@@ -45,7 +45,6 @@ typing, and free-threading instead.
 | MyST directives | Native (`:::{name}`) | Via MyST/`mdit_py_plugins` | Limited | RST-style only |
 | Output sanitization | AST-level `sanitize()` with policies | `html: False` default | `safe_mode` removed; use bleach | `escape=True` default |
 | Incremental re-parse | `parse_incremental()` | No | No | No |
-| Single-thread speed | Competitive, not the focus | Fast | Slower | Fastest |
 
 The percentages and pass counts above are tracked in the repo (see
 [GFM compliance tracking](https://github.com/lbliii/patitas/blob/main/docs/gfm-compliance.md?plain=0))
@@ -111,23 +110,22 @@ threads.
 
 ## Security
 
-The default renderers of Patitas, markdown-it-py (`html: True`), and mistune
-(`escape=False`) are all CommonMark-style: raw HTML and `javascript:`/`data:`
-URLs pass through. Patitas does not silently strip them — instead it offers an
-AST-level `sanitize()` step with policies (for example `web_safe`) that you
-apply before rendering untrusted input:
+Patitas preserves raw HTML and URLs by default. When comparing renderers,
+check how each handles raw HTML and URL schemes in your configuration.
+For user submissions, apply a policy to the tree before rendering.
 
 ```python
-from patitas import parse, sanitize, render
+from patitas import parse, render, sanitize
 from patitas.sanitize import web_safe
 
-doc = parse(untrusted_source)
-html = render(sanitize(doc, policy=web_safe))
+source = "<script>alert(1)</script>\n\n**Welcome**"
+clean = sanitize(parse(source), policy=web_safe)
+assert render(clean, source=source) == "<p><strong>Welcome</strong></p>\n"
 ```
 
-Patitas's lexer is also hand-written and runs in guaranteed O(n) with no regex
-backtracking, which removes a class of ReDoS risks that regex-driven parsers can
-carry. See [Security](https://github.com/lbliii/patitas/blob/main/docs/security.md?plain=0).
+The lexer avoids regex backtracking. Limit input size and processing time
+to cover the [known limitations](https://github.com/lbliii/patitas/blob/main/docs/security.md#known-limitations)
+of other stages.
 
 ## Migration Effort
 
