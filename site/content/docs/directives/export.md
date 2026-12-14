@@ -23,7 +23,9 @@ strict mode rejected the conversion. Invalid input and I/O errors exit with 2.
 
 ## Portable Markdown
 
-Choose `--format pmd` for [Portable Markdown](https://portablemarkdown.com/).
+The experimental [Portable Markdown](https://portablemarkdown.com/) exporter
+requires a version newer than 0.5.0. Try it from a checkout of
+[Patitas on GitHub](https://github.com/lbliii/patitas).
 The same directive translation and snapshot rules apply. Each Markdown file
 becomes a separate PMD 0.1 document with metadata and a normalized body.
 

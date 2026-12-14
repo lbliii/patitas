@@ -21,10 +21,8 @@ icon: download
 
 ## Requirements
 
-**Prerequisites**
-
-- [ ] Python 3.14 or later installed
-- [x] pip installs PyYAML automatically for front matter.
+Use Python 3.14 or later. Standard and free-threaded builds both work.
+Installing Patitas also installs PyYAML for front matter.
 
 ## Install
 
@@ -41,7 +39,7 @@ uv add patitas
 :::{tab-item} pip
 
 ```bash
-pip install patitas
+python -m pip install patitas
 ```
 
 :::{/tab-item}
@@ -62,17 +60,22 @@ uv sync --group dev
 Built-in directives ship with Patitas. To highlight code blocks with Rosettes, install the syntax extra.
 
 ```bash
-pip install 'patitas[syntax]'
+python -m pip install 'patitas[syntax]'
 ```
 
 The `all` extra currently includes the same packages as `syntax`.
 
 ## Verify Installation
 
-```python
->>> import patitas
->>> patitas.parse("# Hello").children[0].level
-1
+Run this in the environment where you installed Patitas. From a uv checkout,
+use `uv run python` in place of `python`.
+
+```bash
+python -c 'from patitas import Markdown; print(Markdown()("# Hello"), end="")'
+```
+
+```html
+<h1 id="hello">Hello</h1>
 ```
 
 ## Next Steps

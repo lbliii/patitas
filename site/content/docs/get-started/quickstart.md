@@ -18,99 +18,91 @@ icon: zap
 
 # Quickstart
 
-Parse Markdown to a typed AST and render to HTML in 2 minutes.
+Build a menu for a release page. The page includes a shell example with a
+comment that looks like a Markdown heading. Only the two real headings belong
+in the menu.
 
 ## Prerequisites
 
-**Before You Start**
-
-- [ ] [[docs/get-started/installation|Patitas installed]]
-- [ ] Python 3.14+ available
+[Install Patitas](../installation/) and run the following examples in order
+in the same Python session.
 
 ## Step 1: Parse Markdown
 
 ```python
-from patitas import parse
+from patitas import Heading, extract_text, parse, render
 
-source = """
-# Welcome
-
-This is **bold** and *italic* text.
-
-- Item one
-- Item two
-"""
-
+source = (
+    "# Release notes\n\n"
+    "```sh\n# a comment\n```\n\n"
+    "## Install"
+)
 doc = parse(source)
 ```
 
 ## Step 2: Explore the AST
 
+`doc.children` contains the top-level blocks of the abstract syntax tree
+(AST). Choose the `Heading` nodes and read their levels and text.
+
 ```python
-# doc is a Document with children (tuple of Block nodes)
-print(len(doc.children))  # 3 (Heading, Paragraph, List)
-
-# Access the heading
-heading = doc.children[0]
-print(heading.level)  # 1
-print(heading.children)  # (Text("Welcome"),)
-
-# Access the paragraph
-para = doc.children[1]
-print(para.children)  # (Text, Strong, Text, Emphasis, Text)
+for block in doc.children:
+    if isinstance(block, Heading):
+        print(block.level, extract_text(block))
 ```
+
+```text
+1 Release notes
+2 Install
+```
+
+The shell comment belongs to the code block. To include headings inside
+containers such as quotes, [walk the tree](../../extending/ast-processing/).
 
 ## Step 3: Render to HTML
 
+Pass the same tree and its original source to the renderer.
+
 ```python
-from patitas import render
-
-html = render(doc, source=source)
-print(html)
+print(render(doc, source=source), end="")
 ```
-
-Output:
 
 ```html
-<h1>Welcome</h1>
-<p>This is <strong>bold</strong> and <em>italic</em> text.</p>
-<ul>
-<li>Item one</li>
-<li>Item two</li>
-</ul>
+<h1 id="release-notes">Release notes</h1>
+<pre><code class="language-sh"># a comment
+</code></pre>
+<h2 id="install">Install</h2>
 ```
 
-> ⚠️ **`render()` does not sanitize output.** It is CommonMark-compliant and
-> passes raw HTML and `javascript:`/`data:` URLs through verbatim. For untrusted
-> content, sanitize the AST first (or render to plain text with `render_llm()`).
+The heading IDs give the menu two link targets, `#release-notes` and `#install`.
 
 ## Step 4: Sanitize Untrusted Input
 
-When rendering Markdown you did not write, strip HTML and disallowed URL schemes
-before rendering to HTML:
+By default, rendering preserves raw HTML and URLs. For submissions from readers,
+apply the `web_safe` policy to remove raw HTML and filter URL schemes.
 
 ```python
-from patitas import parse, render, sanitize
+from patitas import sanitize
 from patitas.sanitize import web_safe
 
-doc = parse(untrusted_markdown)
-html = render(sanitize(doc, policy=web_safe))
+comment = "<script>alert(1)</script>\n\n**Welcome**"
+clean = sanitize(parse(comment), policy=web_safe)
+assert render(clean, source=comment) == "<p><strong>Welcome</strong></p>\n"
 ```
 
-See [[docs/extending/llm-safety|LLM Safety]] for sanitization policies
-(`web_safe`, `llm_safe`, `strict`) and the `render_llm()` pipeline.
+Set input size limits and timeouts before parsing. The
+[security guide](https://github.com/lbliii/patitas/blob/main/docs/security.md#known-limitations)
+explains which inputs can take excessive time or exhaust the stack.
 
 ## Step 5: All-in-One
 
-For simple use cases, use the `Markdown` class:
+For a page that only needs HTML, `Markdown()` combines parsing and rendering.
 
 ```python
 from patitas import Markdown
 
 md = Markdown()
-html = md("# Hello **World**")
-print(html)
-# <h1>Hello <strong>World</strong></h1>
+assert md(source) == render(doc, source=source)
 ```
 
 ## Next Steps

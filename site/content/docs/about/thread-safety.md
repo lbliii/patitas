@@ -19,148 +19,83 @@ icon: lock
 
 # Thread Safety
 
-Patitas is designed for Python 3.14t free-threading.
+Parse documents independently, then share the resulting immutable trees
+with readers. The examples below run in order on standard Python 3.14
+and on a free-threaded build.
 
 ## Design Principles
 
-:::{steps}
-:::{step} Immutable AST
-
-All AST nodes are frozen dataclasses:
-
-```python
-@dataclass(frozen=True, slots=True)
-class Heading:
-    level: int
-    children: tuple[Inline, ...]
-```
-
-Frozen = no mutation = no race conditions.
-
-:::{/step}
-:::{step} No shared state
-
-Parser and renderer instances don't share mutable state:
-
-```python
-# Each call creates fresh instances
-doc1 = parse(source1)  # Thread 1
-doc2 = parse(source2)  # Thread 2 - no conflict
-```
-
-:::{/step}
-:::{step} Thread-local configuration
-
-Parse configuration uses Python's `ContextVar` (thread-local by design):
-
-```python
-from patitas import Markdown
-
-# Each thread gets isolated configuration
-md1 = Markdown(plugins=["table"])  # Thread 1
-md2 = Markdown(plugins=["math"])    # Thread 2
-
-# Concurrent parsing with different configs - safe!
-html1 = md1("| a | b |")  # Uses tables config
-html2 = md2("$x^2$")      # Uses math config (no conflict)
-```
-
-:::{/step}
-:::{step} Extension points
-
-Plugins and directive registries are configured per `Markdown` instance via `ParseConfig` (ContextVar). The `set_highlighter()` API uses module-level state — set it once at startup before any concurrent parsing; do not change it during parallel execution.
-
-:::{/step}
-:::{/steps}
+- Each call to `parse()` or `render()` owns its working state.
+- Frozen nodes and immutable source strings can be read by multiple workers.
+- Configure global hooks such as `set_highlighter()` before starting workers.
+  Keep shared handlers stateless and avoid mutating registries during parsing.
 
 ## Concurrent Parsing
 
-Parse multiple documents in parallel:
+Give each worker a source string. `map()` preserves input order, so each
+tree stays paired with the source that produced it.
 
 ```python
-import concurrent.futures
-from patitas import parse
+from concurrent.futures import ThreadPoolExecutor
 
-documents = ["# Doc 1", "# Doc 2", "# Doc 3"]
+from patitas import parse, render
 
-with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
-    results = list(executor.map(parse, documents))
+sources = ["# Release notes", "## Install", "## Upgrade"]
+with ThreadPoolExecutor(max_workers=3) as pool:
+    docs = list(pool.map(parse, sources))
 ```
 
 ## Concurrent Rendering
 
-Render multiple ASTs in parallel:
+Pass the corresponding source to each render call. Retrieve the results
+in submission order so the pages keep their original order.
 
 ```python
-from patitas import render
-
-with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
-    futures = [
-        executor.submit(render, doc, source=src)
-        for doc, src in zip(docs, sources)
+with ThreadPoolExecutor(max_workers=3) as pool:
+    jobs = [
+        pool.submit(render, doc, source=source)
+        for doc, source in zip(docs, sources, strict=True)
     ]
-    htmls = [f.result() for f in futures]
+    pages = [job.result() for job in jobs]
+
+assert pages[1] == '<h2 id="install">Install</h2>\n'
 ```
 
 ## ContextVar Configuration
 
-For advanced use cases, you can control configuration explicitly:
+`Markdown` manages configuration for you. When working directly with
+`Parser`, set the configuration inside the worker. The context manager
+restores the previous value on exit, including when parsing raises an
+exception.
 
 ```python
-from patitas import (
-    Parser,
-    ParseConfig,
-    parse_config_context,
-    set_parse_config,
-    reset_parse_config,
-)
+from patitas import ParseConfig, Parser, Table, parse_config_context
 
-# Option 1: Context manager (recommended)
-with parse_config_context(ParseConfig(tables_enabled=True)):
-    parser = Parser(source)
-    doc = parser.parse()
-# Config automatically reset after context
+def parse_table(source: str):
+    with parse_config_context(ParseConfig(tables_enabled=True)):
+        return Parser(source).parse()
 
-# Option 2: Manual control
-set_parse_config(ParseConfig(math_enabled=True))
-try:
-    parser = Parser(source)
-    doc = parser.parse()
-finally:
-    reset_parse_config()
+blocks = parse_table("| Name | Version |\n| --- | --- |\n| Python | 3.14 |")
+assert isinstance(blocks[0], Table)
 ```
-
-The `Markdown` class handles this automatically—you only need explicit control when using `Parser` directly.
 
 ## Best Practices
 
-### Do
-
-- Create parser/renderer per thread or per call
-- Use frozen AST nodes (default)
-- Share source text (immutable strings are safe)
-- Use `Markdown` class for automatic config management
-
-### Don't
-
-- Mutate AST nodes (they're frozen anyway)
-- Share mutable registries across threads
-- Use global mutable state
-- Forget to reset config when using `set_parse_config()` directly
+- Use a separate `DictParseCache` per worker or a cache with internal locking.
+- Scope configuration to the operation. Worker threads can handle many tasks.
+- Measure [parallel performance](/docs/about/performance/) with documents
+  representative of your workload.
 
 ## Python 3.14t
 
-Patitas is pure Python and is designed for PEP 703 free-threading:
-
-- AST nodes, tokens, configs, directive contracts, and role contracts are immutable.
-- Parser and renderer state is per call or held in `ContextVar`-scoped contexts.
-- There are no Patitas C extensions that need a `_Py_mod_gil` declaration.
-
-Run with GIL disabled:
+A free-threaded build can run Python code in parallel with the GIL disabled.
+Verify the interpreter after importing Patitas.
 
 ```bash
-PYTHON_GIL=0 python -c "from patitas import parse; parse('# Test')"
+PYTHON_GIL=0 python -c "import sys, patitas; print(sys._is_gil_enabled())"
 ```
+
+A result of `False` means the GIL is disabled.
 
 ## Code References
 

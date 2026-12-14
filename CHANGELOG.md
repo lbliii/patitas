@@ -38,6 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Refresh the README and getting-started guides with a runnable outline example,
+  profile differences and guidance for rendering user submissions.
+
 - Recursive AST comparisons descend directly into unequal containers to avoid
   repeated subtree hashing. HTML rendering resumes heading suffix numbering
   at the last allocation for each name in a document.
