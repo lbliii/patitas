@@ -21,8 +21,6 @@ cascade:
 icon: arrow-clockwise
 ---
 
-# Get Started
-
 ## Install
 
 Patitas runs on Python 3.14 and later, including free-threaded builds.
