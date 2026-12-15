@@ -37,16 +37,17 @@ Heading 2 · Install</span><span>&lt;h1 id="release-notes"&gt;Release notes&lt;/
         <svg viewBox="0 0 44 46"  xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path transform="rotate(-36 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(-26 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(-16 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(-6 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(4 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(14 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(24 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(34 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/></svg><span>Release notes</span>
       </div>
     </div>
-    <nav class="next" aria-label="Product guides and use cases">
-      <a href="/product/profiles/">Markdown profiles</a>
-      <a href="/product/tree/">Typed syntax tree</a>
-      <a href="/use-cases/outline/">Build a page outline</a>
-      <a href="/use-cases/documentation/">Write a compact guide</a>
-      <a href="/use-cases/portable/">Export to CommonMark</a>
-    </nav>
-    <section class="body start">
-      <h2>Run it locally</h2>
-      {{ node | doc_body | boost_doc_links }}
-    </section>
-    {% include "runtime/motion.html" %}
+  </section>
+  <nav class="next" aria-label="Product guides and use cases">
+    <a href="/product/profiles/">Markdown profiles</a>
+    <a href="/product/tree/">Typed syntax tree</a>
+    <a href="/use-cases/outline/">Build a page outline</a>
+    <a href="/use-cases/documentation/">Write a compact guide</a>
+    <a href="/use-cases/portable/">Export to CommonMark</a>
+  </nav>
+  <section class="body start docs-content">
+    <h2>Run it locally</h2>
+    {{ node | doc_body | boost_doc_links }}
+  </section>
+  {% include "runtime/motion.html" %}
 {% end %}
