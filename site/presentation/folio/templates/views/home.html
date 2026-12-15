@@ -22,18 +22,18 @@
       <p>Start with a line of Markdown. Read the heading level from the tree, then see how Patitas renders it in HTML.</p>
       <a class="under" href="/product/tree/">Meet the tree {% include "partials/arrow.html" %}</a>
     </div>
-    <div class="sheet">
+    <div class="sheet" data-plume-timeline="fura-fold">
       <div class="choices paper" role="radiogroup" aria-label="Document representation">
-        <label><input type="radio" class="sr" name="paper" value="0" checked>Markdown</label>
-        <label><input type="radio" class="sr" name="paper" value="1">Tree</label>
-        <label><input type="radio" class="sr" name="paper" value="2">HTML</label>
+        <label><input type="radio" class="sr" name="paper" data-fura-cue value="0" checked>Markdown</label>
+        <label><input type="radio" class="sr" name="paper" data-fura-cue value="1">Tree</label>
+        <label><input type="radio" class="sr" name="paper" data-fura-cue value="2">HTML</label>
       </div>
-      <pre id="booktext" aria-live="polite"><span># Release notes
+      <pre id="booktext" data-plume-track="leaf" aria-live="polite"><span># Release notes
 
 ## Install</span><span>Heading 1 · Release notes
 Heading 2 · Install</span><span>&lt;h1 id="release-notes"&gt;Release notes&lt;/h1&gt;
 &lt;h2 id="install"&gt;Install&lt;/h2&gt;</span></pre>
-      <div class="paperfoot">
+      <div class="paperfoot" data-plume-track="imprint">
         <svg viewBox="0 0 44 46"  xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path transform="rotate(-36 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(-26 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(-16 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(-6 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(4 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(14 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(24 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(34 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/></svg><span>Release notes</span>
       </div>
     </div>
@@ -48,4 +48,5 @@ Heading 2 · Install</span><span>&lt;h1 id="release-notes"&gt;Release notes&lt;/
       <h2>Run it locally</h2>
       {{ node | doc_body | boost_doc_links }}
     </section>
-  {% end %}
+    {% include "runtime/motion.html" %}
+{% end %}
