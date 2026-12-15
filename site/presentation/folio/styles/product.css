@@ -55,7 +55,7 @@ body.fura-root[data-fura-presentation] {
     row-gap: 10px;
   }
   #page-root:has([data-reader-bar]) {
-    --bar-height: 94px;
+    --bar-height: 106px;
   }
 }
 
