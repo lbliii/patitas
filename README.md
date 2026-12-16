@@ -1,8 +1,15 @@
 # [![Patitas — Markdown, unfolded.](https://raw.githubusercontent.com/lbliii/patitas/main/docs/assets/patitas.jpg)](https://lbliii.github.io/patitas/)
 
-**Patitas** is a pure-Python Markdown parser for Python 3.14+. Parse a document
-once, then use its typed, immutable syntax tree to build a table of contents,
-check links or render HTML. It runs on standard and free-threaded Python.
+**Parse Markdown once. Build a menu, check links and render the page.**
+
+Patitas is a pure-Python Markdown parser for Python 3.14+. It gives you a
+typed, immutable tree of headings, paragraphs, links and code blocks.
+It runs on standard and free-threaded Python.
+
+[Furatena’s documentation renderer](https://github.com/lbliii/furatena/blob/main/src/furatena/catalog/render.py)
+uses that tree to collect headings and links for its catalog and render HTML.
+Install `patitas[syntax]` to add [Rosettes](https://github.com/lbliii/rosettes)
+highlighting for fenced code blocks.
 
 [Quickstart](https://lbliii.github.io/patitas/docs/get-started/quickstart/) ·
 [API reference](https://lbliii.github.io/patitas/docs/reference/api/) ·
@@ -40,6 +47,19 @@ print(render(doc, source=source), end="")
 
 A line beginning with `#` inside a code fence stays in the code block. Try it
 in the [quickstart](https://lbliii.github.io/patitas/docs/get-started/quickstart/).
+
+## When to choose Patitas
+
+Choose Patitas when the same document feeds several tools. A link checker,
+menu builder and HTML renderer can all read the same immutable tree.
+
+| Coming from | What changes in Patitas |
+| --- | --- |
+| [markdown-it-py](https://github.com/lbliii/patitas/blob/main/docs/migrate-from-markdown-it.md) | `parse()` returns a nested `Document`. Visit a heading and its children directly without pairing opening and closing tokens. |
+| [Mistune](https://github.com/lbliii/patitas/blob/main/docs/migrate-from-mistune.md) | Keep the familiar `md(source)` call for HTML. For analysis, check node types with `isinstance(block, Heading)` as in the example above. |
+
+Try one real guide first. Compare heading IDs, raw HTML handling and any
+plugins your documents rely on.
 
 ## Choose a Markdown profile
 
@@ -100,7 +120,6 @@ python -m patitas.export guide.md --format pmd -o guide.pmd
 - [Walk and transform the tree](https://lbliii.github.io/patitas/docs/extending/ast-processing/) to collect links or change headings.
 - [Update a document after an edit](https://github.com/lbliii/patitas/blob/main/examples/incremental/edit_simulation.py) and compare the result with a full parse.
 - [Prepare Markdown for an LLM](https://lbliii.github.io/patitas/docs/extending/llm-safety/) with a separate output policy.
-- Migrate from [markdown-it-py](https://github.com/lbliii/patitas/blob/main/docs/migrate-from-markdown-it.md) or [Mistune](https://github.com/lbliii/patitas/blob/main/docs/migrate-from-mistune.md).
 
 [Contributing](https://github.com/lbliii/patitas/blob/main/CONTRIBUTING.md) ·
 [Changelog](https://github.com/lbliii/patitas/blob/main/CHANGELOG.md) ·

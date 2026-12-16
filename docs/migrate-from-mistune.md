@@ -29,8 +29,9 @@ html = md(source)
 ## Plugins
 
 Like mistune, Patitas keeps GFM-style syntax **opt-in** — enable it via the
-`plugins=[...]` argument. Plain `Markdown()` is pure CommonMark. Use
-`Markdown(plugins=["all"])` to enable every built-in plugin at once.
+`plugins=[...]` argument. By default, `Markdown()` adds heading IDs and
+recognizes directives and roles. Use `Markdown(profile="commonmark")` for
+CommonMark syntax or `Markdown(plugins=["all"])` to enable every built-in plugin.
 
 Available plugin names: `table`, `strikethrough`, `task_lists`, `footnotes`,
 `math`, `autolinks`.
