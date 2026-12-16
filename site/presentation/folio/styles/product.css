@@ -1027,8 +1027,9 @@ body.fura-root[data-fura-presentation] {
     position: absolute;
     inset: 0;
     background:
+      linear-gradient(104deg, light-dark(transparent, #101026f5), light-dark(transparent, #13112ddb) 42%, light-dark(transparent, #20204444) 68%),
       linear-gradient(180deg, #10112940, transparent 15%),
-      radial-gradient(ellipse 52% 54% at 13% 46%, #eeeefebb 35%, transparent 78%);
+      radial-gradient(ellipse 52% 54% at 13% 46%, light-dark(#eeeefebb, transparent) 35%, transparent 78%);
     z-index: -1;
   }
   & .imprint .kicker {
@@ -1215,7 +1216,7 @@ html:is([data-theme="dark"], [data-theme="oled"]) #page-root .folio .switch svg 
 }
 #page-root .folio {
   & .foliohero {
-    background: #c2c3d6;
+    background: light-dark(#c2c3d6, #171724);
   }
   & .foliohero picture,
   & .foliohero picture img {
@@ -1254,9 +1255,6 @@ html:is([data-theme="dark"], [data-theme="oled"]) #page-root .folio {
   & .foliohero {
     color: white;
   }
-  & .foliohero:before {
-    background: linear-gradient(104deg, #101026eb, #13112dbd 40%, #20204455 64%);
-  }
   & .sheet,
   & .hub {
     background: #242339;
@@ -1270,9 +1268,9 @@ html:is([data-theme="dark"], [data-theme="oled"]) #page-root .folio {
     }
   }
 }
-html:is([data-theme="dark"], [data-theme="oled"]) #page-root .folio .imprint .cta {
-  background: var(--kit-button, #fff);
-  color: var(--kit-label, #161627);
+#page-root .folio .imprint .cta {
+  background: var(--kit-button, var(--ink));
+  color: var(--kit-label, var(--bg));
 }
 
 .folio .sheet #booktext { transform-origin: 50% 0; }
