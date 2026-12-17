@@ -153,7 +153,7 @@ def test_repeated_output_must_match_by_path_and_content(tmp_path):
 
 @pytest.mark.parametrize("issue", ["provenance", "missing", "stale"])
 def test_generated_outputs_cannot_silently_lose_integrity_checks(tmp_path, monkeypatch, issue):
-    def fake_export(*args):
+    def fake_export(*args, **kwargs):
         public = args[-1]
         public.mkdir()
         (public / "catalog.json").write_bytes(b"{}")
