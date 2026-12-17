@@ -84,8 +84,8 @@ def verify_checkout(repo, revision):
         raise GateError(f"{repo.name} checkout has local changes")
 
 
-def run(*args):
-    subprocess.run([sys.executable, *args], cwd=ROOT, check=True, timeout=300)
+def run(*args, env=None):
+    subprocess.run([sys.executable, *args], cwd=ROOT, check=True, timeout=300, env=env)
 
 
 def tree(folder):
@@ -198,20 +198,20 @@ def static_build(app, mount, folder):
     public = folder / "public"
     prefix = "" if mount == "furatena" else "/" + mount
     folder.mkdir()
+    # The build writes its catalog under FURA_OUTPUT_ROOT/frozen, next to the public site.
     run(
         "-c",
         "from furatena.cli import main; main()",
         "--app-root",
         app,
-        "export",
-        "--fresh",
+        "build",
+        "--full",
         "--base-path",
         prefix,
         "--base-url",
         "https://lbliii.github.io" + prefix,
-        "--frozen",
-        folder / "frozen",
         public,
+        env={**os.environ, "FURA_OUTPUT_ROOT": str(folder)},
     )
     manifest = json.loads((public / "export.manifest.json").read_bytes())
     if not manifest["fingerprints"].get("build"):
