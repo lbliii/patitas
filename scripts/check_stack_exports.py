@@ -198,20 +198,26 @@ def static_build(app, mount, folder):
     public = folder / "public"
     prefix = "" if mount == "furatena" else "/" + mount
     folder.mkdir()
-    run(
-        "-c",
-        "from furatena.cli import main; main()",
-        "--app-root",
-        app,
-        "export",
-        "--fresh",
-        "--base-path",
-        prefix,
-        "--base-url",
-        "https://lbliii.github.io" + prefix,
-        "--frozen",
-        folder / "frozen",
-        public,
+    # The build writes its catalog under FURA_OUTPUT_ROOT/frozen, next to the public site.
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from furatena.cli import main; main()",
+            "--app-root",
+            app,
+            "build",
+            "--full",
+            "--base-path",
+            prefix,
+            "--base-url",
+            "https://lbliii.github.io" + prefix,
+            public,
+        ],
+        cwd=ROOT,
+        check=True,
+        timeout=300,
+        env={**os.environ, "FURA_OUTPUT_ROOT": str(folder)},
     )
     manifest = json.loads((public / "export.manifest.json").read_bytes())
     if not manifest["fingerprints"].get("build"):
