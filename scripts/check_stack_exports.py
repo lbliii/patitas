@@ -201,7 +201,7 @@ def static_build(app, mount, folder):
     # The build writes its catalog under FURA_OUTPUT_ROOT/frozen, next to the public site.
     run(
         "-c",
-        "from furatena.cli import main; main()",
+        "from furatena.cli.main import main; main()",
         "--app-root",
         app,
         "build",
