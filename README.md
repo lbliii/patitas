@@ -124,3 +124,9 @@ python -m patitas.export guide.md --format pmd -o guide.pmd
 [Contributing](https://github.com/lbliii/patitas/blob/main/CONTRIBUTING.md) ·
 [Changelog](https://github.com/lbliii/patitas/blob/main/CHANGELOG.md) ·
 [MIT license](https://github.com/lbliii/patitas/blob/main/LICENSE)
+
+## Verify Markdown changes with a coding agent
+
+[Patitas Verify](plugins/patitas-verify/) adds opt-in content and CommonMark
+fixture checks to Claude Code and Codex. It uses the Patitas you installed
+and doesn't edit your files.

@@ -1,0 +1,16 @@
+{
+  "name": "patitas",
+  "plugins": [
+    {
+      "name": "patitas-verify",
+      "source": {
+        "source": "local",
+        "path": "./plugins/patitas-verify"
+      },
+      "policy": {
+        "installation": "AVAILABLE"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

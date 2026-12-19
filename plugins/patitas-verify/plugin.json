@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "patitas-verify",
+  "version": "0.1.0",
+  "description": "Check explicitly selected Markdown files with Patitas before a coding agent stops.",
+  "extensions": {
+    "com.openai": {
+      "hooks": "./hooks/hooks.json",
+      "interface": {
+        "displayName": "Patitas Verify",
+        "shortDescription": "Check Markdown with Patitas",
+        "developerName": "Patitas",
+        "category": "Developer Tools"
+      }
+    }
+  }
+}
