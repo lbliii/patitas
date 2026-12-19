@@ -1,0 +1,10 @@
+{
+  "name": "patitas-verify",
+  "version": "0.1.0",
+  "description": "Check explicitly selected Markdown files with Patitas before a coding agent stops.",
+  "repository": "https://github.com/lbliii/patitas",
+  "license": "MIT",
+  "author": {
+    "name": "Patitas"
+  }
+}

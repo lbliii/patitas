@@ -1,0 +1,13 @@
+{
+  "name": "patitas",
+  "description": "Coding-agent workflows for projects that use Patitas.",
+  "owner": {
+    "name": "Patitas"
+  },
+  "plugins": [
+    {
+      "name": "patitas-verify",
+      "source": "./plugins/patitas-verify"
+    }
+  ]
+}
