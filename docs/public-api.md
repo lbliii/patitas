@@ -56,6 +56,20 @@ settings for the standalone helper. The public JSON shape and structural
 equality exclude these settings. Deserialized trees require a full parse on
 the next edit. Select the desired profile explicitly when loading saved data.
 
+For an HTML preview, call `md.preview(source, source_file=...)`. It returns
+an immutable `Preview` with `source`, `document` and `html`. Its
+`edit(start, end, replacement)` method returns a new preview using the
+same processor and file name. The half-open range uses Python string
+indices in the previous source. Invalid ranges raise `ValueError`.
+
+Replacing one letter with another inside a top-level fenced code block
+can reuse the document and refresh just that block's HTML. The document
+stores source offsets, so always read the new preview's HTML even when
+the tree is unchanged. Other edits rebuild the preview. Highlighting,
+custom registries and an installed icon resolver disable reuse.
+Snapshots retain their full source and HTML. Keep only the revisions
+you need. Start a new preview when changing processor settings.
+
 ### Parse cache
 
 - `ParseCache`, `DictParseCache`, `hash_config`, `hash_content`

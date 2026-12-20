@@ -127,6 +127,7 @@ EXPECTED_PUBLIC_API: frozenset[str] = frozenset(
         "TokenType",
         # High-level
         "Markdown",
+        "Preview",
     }
 )
 

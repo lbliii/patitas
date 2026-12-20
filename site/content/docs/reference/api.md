@@ -414,6 +414,29 @@ plugins. Pass custom directive registries again or use the instance method.
 JSON stores syntax nodes only. After restoring a tree, choose the profile
 and plugins explicitly. Unknown or changed settings force a full parse.
 
+### HTML previews
+
+`Markdown.preview(source, source_file=None)` returns an immutable `Preview`.
+Apply edits using Python string offsets in its current source. The end
+offset is exclusive. Invalid ranges raise `ValueError`.
+
+```python
+from patitas import Markdown
+
+md = Markdown(profile="commonmark")
+before = md.preview("~~~python\nprint('cat')\n~~~\n")
+start = before.source.index("cat")
+after = before.edit(start, start + 1, "b")
+assert "bat" in after.html and "cat" in before.html
+assert after.html == md.render(after.document, source=after.source)
+```
+
+Read the new HTML even if the tree is unchanged. Patitas stores code as
+source offsets and can refresh a top-level fence after a single letter
+replacement. Other edits rebuild the preview, as do custom registries,
+syntax highlighting or an installed icon resolver. Each snapshot retains
+its source, document and HTML. Keep the latest snapshot for the next edit.
+
 ## Parse Cache
 
 Content-addressed cache for parsed ASTs. Key is `(content_hash, config_hash)`; value is

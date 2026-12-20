@@ -105,6 +105,52 @@ avoid building a reference table for code. These cases were reproduced with
 synthetic inputs. The same real-document sample retained full and incremental
 parity, with no missing target occurrences or incorrect top-level start lines.
 
+## Incremental HTML previews for fenced code
+
+For an editor that already has a preview, replacing a letter in a top-level
+code fence can reuse the immutable tree. The renderer records the HTML
+boundaries of each eligible fence during the initial render. Only the
+edited fence is rendered again, with the new source and normal escaping.
+The preview still builds complete source and HTML strings, so the cost
+includes copying text proportional to document size. Older snapshots
+retain their own strings until released.
+
+### Reproduction
+
+Run from the repository root with the development dependencies installed.
+These measurements used CPython 3.14.8 on macOS ARM64 with one benchmark
+process under varying machine load.
+
+```bash
+python -m benchmarks.preview_edits /tmp/fura-dd-en3/content /tmp/fura-k8s-audit19/content
+```
+
+The [sampling method](../benchmarks/README.md#fenced-code-previews) selected
+249 English Datadog and 317 multilingual Kubernetes documents. The edits
+were synthetic single-letter substitutions in real bodies of at least
+20,000 characters. Source, AST including positions, and HTML matched a
+fresh parse and render for all 9,056 sampled changes. Of these, 786
+qualified for reuse. The other edits included changes to directive names,
+which can produce expected diagnostics from both paths.
+
+### Warm edit timings
+
+The baseline uses `Markdown.parse_incremental` and a complete HTML render.
+Both paths include building the new source. Times exclude the initial
+preview, client updates and browser layout. Ranges cover two runs of the
+default profile. Ratios use paired timings, so they can differ from
+dividing the two medians.
+
+| Sample | Documents | Baseline median ms | Preview median ms | Median speedup | Aggregate speedup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First eligible fence edit | 223 | 4.77–5.01 | 0.0124–0.0137 | 382–404× | 281–294× |
+| First random edit | 566 | 4.69–5.02 | 4.42–4.78 | 1.01× | 1.08× |
+| Random edits requiring a rebuild | 518 | 4.68–5.06 | 4.66–5.15 | 1.00× | 1.00× |
+
+The groups overlap. Only 48 of the first random edits qualified for
+reuse. The large gain is specific to eligible fences. No typing-frequency
+model, insertion speedup or general Markdown speedup is implied.
+
 ## Remaining issues in priority order
 
 1. **Container boundaries and reference fidelity.** A definition

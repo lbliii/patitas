@@ -157,6 +157,15 @@ class _CommonMarkValidator(BaseVisitor[None]):
             )
 
 
+@dataclass(frozen=True, slots=True)
+class _RenderedFence:
+    """A source-backed top-level block and its half-open HTML range."""
+
+    block: FencedCode
+    start: int
+    end: int
+
+
 class HtmlRenderer:
     """Render AST to HTML using StringBuilder pattern.
 
@@ -237,26 +246,53 @@ class HtmlRenderer:
             Creates independent RenderContext per call.
             Safe for concurrent execution from multiple threads.
         """
+        ctx = RenderContext()
+        html = self._render_document(node, ctx)
+        _render_context.set(ctx)
+        return html
+
+    def _render_document(
+        self, node: Document, ctx: RenderContext, fences: list[_RenderedFence] | None = None
+    ) -> str:
+        """Optionally record fence spans during the same stateful document walk."""
         if self._profile == "commonmark":
             _CommonMarkValidator().visit(node)
-        # Create fresh context for this render (thread-safe)
-        ctx = RenderContext()
-
-        # First pass: collect footnote definitions
         self._collect_footnotes(node, ctx)
-
-        # Render blocks
         sb = StringBuilder()
+        chunks: list[str] | None = None
+        offset = 0
         for child in node.children:
-            self._render_block(child, sb, ctx)
+            if (
+                fences is not None
+                and isinstance(child, FencedCode)
+                and child.content_override is None
+                and child.source_start < child.source_end
+            ):
+                # Record exact boundaries even when several examples are identical.
+                # Retain only offsets once the complete HTML has been assembled.
+                if chunks is None:
+                    chunks = []
+                preceding = sb.build()
+                sb.clear()
+                fragment = self._fence_html(child)
+                start = offset + len(preceding)
+                offset = start + len(fragment)
+                fences.append(_RenderedFence(child, start, offset))
+                chunks.extend((preceding, fragment))
+            else:
+                self._render_block(child, sb, ctx)
 
-        # Render footnotes section if any refs were used
         if ctx.footnote_refs:
             self._render_footnotes_section(sb, ctx)
+        if chunks is None:
+            return sb.build()
+        chunks.append(sb.build())
+        return "".join(chunks)
 
-        # Store context for get_headings() via ContextVar (thread-safe)
-        _render_context.set(ctx)
-
+    def _fence_html(self, block: FencedCode) -> str:
+        """Render one standalone fence through the normal escaping path."""
+        sb = StringBuilder()
+        self._render_fenced_code(block, sb)
         return sb.build()
 
     def get_headings(self) -> list[HeadingInfo]:
