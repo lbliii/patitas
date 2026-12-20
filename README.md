@@ -86,6 +86,10 @@ uses the tree to collect headings and links for its catalog and render HTML.
 Try one real guide first. Compare heading IDs, raw HTML handling and any
 plugins your documents rely on.
 
+[Compare an outline with markdown-it-py](https://lbliii.github.io/patitas/docs/about/comparison/#move-an-outline-from-markdown-it-py), then
+[extract a section without stopping at a hash inside code](https://lbliii.github.io/patitas/use-cases/outline/#extract-a-markdown-section-between-headings).
+[Trace formatting problems in published docs](https://lbliii.github.io/lbliii/python-docs-troubleshooting/).
+
 ## Choose a Markdown profile
 
 By default, Patitas adds heading IDs and recognizes directives and roles.

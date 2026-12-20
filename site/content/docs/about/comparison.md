@@ -128,6 +128,38 @@ of other stages.
 | mistune | Low — `md(source)` is nearly identical | [Migrate from mistune](https://github.com/lbliii/patitas/blob/main/docs/migrate-from-mistune.md?plain=0) |
 | Python-Markdown | Higher — different dialect and API; no compatibility layer is planned | — |
 
+## Move an outline from markdown-it-py
+
+A handbook has two headings and a shell comment that looks like a third.
+Before changing the parser behind your menu, run this with `markdown-it-py`
+and `patitas` installed.
+
+```python
+from markdown_it import MarkdownIt
+from patitas import Heading, extract_text, parse
+
+source = "# Handbook\n\n## Install\n\n```sh\n# Run once\n```\n"
+tokens = MarkdownIt().parse(source)
+before = [
+    (int(token.tag[1:]), tokens[i + 1].content)
+    for i, token in enumerate(tokens) if token.type == "heading_open"
+]
+after = [
+    (node.level, extract_text(node))
+    for node in parse(source).children if isinstance(node, Heading)
+]
+assert before == after == [(1, "Handbook"), (2, "Install")]
+```
+
+With [markdown-it-py’s token stream](https://markdown-it-py.readthedocs.io/en/latest/using.html),
+the label follows the opening token. Patitas keeps the level and children
+on one node. Both leave the comment out. This check assumes plain labels
+at the document root. Try `## *Install*` next. The inline token keeps
+the asterisks and `extract_text` gives you the visible label. Decide which
+your menu needs before [copying the section between headings](https://lbliii.github.io/patitas/use-cases/outline/#extract-a-markdown-section-between-headings).
+If the menu is right but the published example is wrong,
+[follow the page through the docs build](https://lbliii.github.io/lbliii/python-docs-troubleshooting/).
+
 ## When to Choose Which
 
 - **Choose Patitas** if you are on Python 3.14+, want a typed/immutable AST,
