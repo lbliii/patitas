@@ -55,8 +55,9 @@ def study(roots: list[Path], profile: str | None) -> None:
     md = Markdown(profile=profile)
     random_rows = []
     fence_rows = []
+    paragraph_rows = []
     fallback_rows = []
-    positions = hits = 0
+    positions = fences = paragraphs = 0
     for root in roots:
         if not root.is_dir():
             raise FileNotFoundError(root)
@@ -70,31 +71,39 @@ def study(roots: list[Path], profile: str | None) -> None:
             assert old.html == md.render(old.document, source=source), path
             choices = [i for i in range(1, len(source) - 1) if source[i - 1 : i + 2].isalpha()]
             sample = Random(path.as_posix()).sample(choices, min(16, len(choices)))
-            timed_fence = False
+            timed_fence = timed_paragraph = False
             for index, pos in enumerate(sample):
                 positions += 1
                 letter = "X" if source[pos] != "X" else "Y"
                 updated = old.edit(pos, pos + 1, letter)
-                reused = updated.document is old.document
-                hits += int(reused)
+                fence = updated.document is old.document
+                # Only local edits retain the same immutable region index.
+                paragraph = not fence and bool(old._regions) and updated._regions is old._regions
+                fences += int(fence)
+                paragraphs += int(paragraph)
                 expected = source[:pos] + letter + source[pos + 1 :]
                 full = md.parse(expected)
                 assert updated.source == expected and updated.document == full, (path, pos)
                 assert updated.html == md.render(full, source=expected), (path, pos)
-                if index == 0 or (reused and not timed_fence):
+                if index == 0 or (fence and not timed_fence) or (paragraph and not timed_paragraph):
                     row = time_edit(md, old, pos, letter)
                     if index == 0:
                         random_rows.append(row)
-                        if not reused:
+                        if not (fence or paragraph):
                             fallback_rows.append(row)
-                    if reused:
+                    if fence:
                         fence_rows.append(row)
                         timed_fence = True
+                    if paragraph:
+                        paragraph_rows.append(row)
+                        timed_paragraph = True
         print(
-            f"{root}: cumulative {len(random_rows)} documents, {hits}/{positions} reused",
+            f"{root}: cumulative {len(random_rows)} documents, {positions} edits, "
+            f"{fences} fence and {paragraphs} paragraph updates",
             flush=True,
         )
     report("First eligible fence edit", fence_rows)
+    report("First eligible paragraph edit", paragraph_rows)
     report("First random edit", random_rows)
     report("Fallback within random edits", fallback_rows)
 

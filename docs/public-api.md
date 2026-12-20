@@ -65,8 +65,16 @@ indices in the previous source. Invalid ranges raise `ValueError`.
 Replacing one letter with another inside a top-level fenced code block
 can reuse the document and refresh just that block's HTML. The document
 stores source offsets, so always read the new preview's HTML even when
-the tree is unchanged. Other edits rebuild the preview. Highlighting,
-custom registries and an installed icon resolver disable reuse.
+the tree is unchanged.
+
+In a top-level paragraph, replacing one letter between two letters can
+reparse just the inline content and reuse the other blocks. This works
+for multiline paragraphs and reference links when the inline text
+matches its source and the definitions remain valid. The optimization
+is limited to short paragraphs (up to 4,096 characters) without plugins.
+Patitas rebuilds for ambiguous boundaries, changed HTML length, insertions
+and deletions. Highlighting, custom registries and an installed icon
+resolver disable all reuse.
 Snapshots retain their full source and HTML. Keep only the revisions
 you need. Start a new preview when changing processor settings.
 

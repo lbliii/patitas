@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `Markdown.preview()` creates an immutable HTML preview. `Preview.edit()`
-  can refresh a single top-level code fence after a letter substitution.
+  can refresh a single top-level code fence after a letter substitution
+  or reparse one paragraph after a correction within a word.
 
 ### Documentation
 
