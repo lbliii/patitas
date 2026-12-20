@@ -337,11 +337,13 @@ def test_matching_old_public_tree_is_rejected_before_writing(provider, change, m
     if change == "source":
         (root / "extra.md").write_text("# New page")
     elif change == "config":
-        (app / "docs.yaml").write_text("site:\n  name: New identity\n")
+        config = app / "docs.yaml"
+        config.write_text(config.read_text() + "site:\n  name: New identity\n")
     elif change == "lock":
         (app / "uv.lock").write_text("version = 1\n")
     elif change == "mount":
-        (app / "docs.yaml").write_text("mounts:\n  - id: other\n    content_root: ../root\n")
+        config = app / "docs.yaml"
+        config.write_text(config.read_text().replace("id: manual", "id: other"))
     elif change == "legacy":
         del manifest["fingerprints"]["build"]
     elif change == "options":
