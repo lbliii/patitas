@@ -7,10 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-20
+
 ### Added
 
 - `Markdown.preview()` creates an immutable HTML preview. `Preview.edit()`
   can refresh a single top-level code fence after a letter substitution.
+
+### Changed
+
+- The syntax and all extras use Rosettes 0.2.1 or later for highlighting.
 
 ### Documentation
 

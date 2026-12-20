@@ -381,7 +381,7 @@ and plugins explicitly. Unknown or changed settings force a full parse.
 
 ### HTML previews
 
-**Unreleased.** The [preview example](https://github.com/lbliii/patitas/blob/main/examples/incremental/preview.py) requires the development version on `main`.
+**Added in 0.7.0.** The [preview example](https://github.com/lbliii/patitas/blob/main/examples/incremental/preview.py) requires Patitas 0.7.0 or later.
 
 `Markdown.preview(source, source_file=None)` returns an immutable `Preview`.
 Apply edits using Python string offsets in its current source. The end
@@ -660,9 +660,9 @@ set_icon_resolver(icons.get)
 set_icon_resolver(None)
 ```
 
-## Unreleased changes
+## Changes in 0.7.0
 
-These examples describe fixes on `main` after 0.6.0. The [changelog](https://github.com/lbliii/patitas/blob/main/CHANGELOG.md)
+The [changelog](https://github.com/lbliii/patitas/blob/main/CHANGELOG.md)
 also covers source locations and reference scanning.
 
 Outside strict CommonMark, the default renderer gives a symbol-only heading

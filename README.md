@@ -141,7 +141,7 @@ python -m patitas.export guide.md --format pmd -o guide.pmd
 
 - Install `patitas[syntax]` and set `Markdown(highlight=True)` for [syntax highlighting](https://lbliii.github.io/patitas/docs/syntax/code/#syntax-highlighting).
 - [Walk and transform the tree](https://lbliii.github.io/patitas/docs/extending/ast-processing/) to collect links or change headings.
-- **Unreleased** · [Refresh an HTML preview](https://github.com/lbliii/patitas/blob/main/examples/incremental/preview.py) after editing fenced code with `Markdown.preview()` and `Preview.edit()`.
+- **0.7.0** · [Refresh an HTML preview](https://github.com/lbliii/patitas/blob/main/examples/incremental/preview.py) after editing fenced code with `Markdown.preview()` and `Preview.edit()`.
 - [Update a document after an edit](https://github.com/lbliii/patitas/blob/main/examples/incremental/edit_simulation.py) and compare the result with a full parse.
 - [Prepare Markdown for an LLM](https://lbliii.github.io/patitas/docs/extending/llm-safety/) with a separate output policy.
 
