@@ -33,6 +33,28 @@ uses a pre-parsed tree. Definition parsing uses a Unicode document with a
 leading emoji. Compare the same script and input on both revisions by setting
 `PYTHONPATH` to each revision's `src` directory.
 
+## Fenced code previews
+
+From the repository root in the development environment, run
+
+```bash
+python -m benchmarks.preview_edits /path/to/content /path/to/other/content
+```
+
+Add `--profile commonmark` for strict parsing. Use the same paths for each
+run. The script seeds sampling with each file path and takes up to 16
+positions surrounded by letters in every Markdown body of at least 20,000
+characters. It checks source, AST and full HTML against a fresh parse for
+each substitution. It times the first random edit per document and the
+first edit that reuses a fence. These groups overlap.
+
+Both paths construct the new source and return complete HTML. The baseline
+uses `parse_incremental` and `render`. The candidate calls `Preview.edit`
+with a warm snapshot. Initial parsing, initial rendering and UI work are
+excluded. Each pair alternates order over four samples per method. The
+median ratio summarizes per-document speedups. The aggregate ratio divides
+summed baseline times by summed preview times.
+
 ## Quick Comparison
 
 ```bash

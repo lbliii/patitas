@@ -54,6 +54,7 @@ from patitas.directives.registry import (
 )
 from patitas.excerpt import extract_excerpt, extract_meta_description
 from patitas.frontmatter import extract_body, parse_frontmatter
+from patitas.icons import has_icon_resolver
 from patitas.incremental import parse_incremental
 from patitas.lexer import Lexer
 from patitas.linting import Diagnostic, LintRule, Severity, lint
@@ -93,8 +94,9 @@ from patitas.nodes import (
 )
 from patitas.notebook import parse_notebook
 from patitas.parser import Parser
+from patitas.preview import Preview
 from patitas.profiling import ParseAccumulator, get_parse_accumulator, profiled_parse
-from patitas.renderers.html import HtmlRenderer
+from patitas.renderers.html import HtmlRenderer, RenderContext, _RenderedFence
 from patitas.renderers.llm import LlmRenderer, render_llm
 from patitas.renderers.protocol import ASTRenderer
 from patitas.roles import (
@@ -225,6 +227,7 @@ class Markdown:
 
     __slots__ = (
         "_config",
+        "_custom_roles",
         "_directive_registry",
         "_highlight",
         "_plugins",
@@ -269,6 +272,7 @@ class Markdown:
             role_registry=role_registry is not None,
         )
         self._highlight = highlight
+        self._custom_roles = role_registry is not None
         if profile != "commonmark":
             # Preserve the historical empty-registry fallback only for omitted profiles.
             if directive_registry is None or (profile is None and not directive_registry):
@@ -450,14 +454,32 @@ class Markdown:
         Returns:
             HTML string
         """
-        renderer = HtmlRenderer(
+        return self._renderer(source).render(doc)
+
+    def _renderer(self, source: str) -> HtmlRenderer:
+        return HtmlRenderer(
             profile=self.profile,
             source=source,
             highlight=self._highlight,
             directive_registry=self._directive_registry,
             role_registry=self._role_registry,
         )
-        return renderer.render(doc)
+
+    def preview(self, source: str, *, source_file: str | None = None) -> Preview:
+        """Parse and render a new immutable editor snapshot with these settings."""
+        doc = self.parse(source, source_file=source_file)
+        # External callbacks can change output even in untouched blocks.
+        reusable = not (
+            self._highlight
+            or self._custom_roles
+            or self._settings.custom_registry
+            or has_icon_resolver()
+        )
+        fences: list[_RenderedFence] = []
+        html = self._renderer(source)._render_document(
+            doc, RenderContext(), fences if reusable else None
+        )
+        return Preview(source, doc, html, self, tuple(fences))
 
 
 __all__ = [  # noqa: RUF022 — grouped by category for maintainability
@@ -573,4 +595,5 @@ __all__ = [  # noqa: RUF022 — grouped by category for maintainability
     "TokenType",
     # High-level
     "Markdown",
+    "Preview",
 ]
