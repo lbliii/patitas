@@ -47,7 +47,7 @@ see which lines make it into the menu.
 | [directives/custom_directive.py](https://github.com/lbliii/patitas/blob/main/examples/directives/custom_directive.py) | Register a custom callout |
 | [directives/compact.md](https://github.com/lbliii/patitas/blob/main/examples/directives/compact.md) | Write cards, steps and tabs with `profile="patitas"` |
 | [directives/portable.md](https://github.com/lbliii/patitas/blob/main/examples/directives/portable.md) | Try the experimental CommonMark exporter |
-| [incremental/preview.py](https://github.com/lbliii/patitas/blob/main/examples/incremental/preview.py) | **Unreleased** · Edit a code fence and compare the preview with a fresh render |
+| [incremental/preview.py](https://github.com/lbliii/patitas/blob/main/examples/incremental/preview.py) | **0.7.0** · Edit a paragraph and a code fence, then compare the preview with a fresh render |
 | [incremental/edit_simulation.py](https://github.com/lbliii/patitas/blob/main/examples/incremental/edit_simulation.py) | Compare paragraph edits with a full parse |
 | [differ/ast_diff.py](https://github.com/lbliii/patitas/blob/main/examples/differ/ast_diff.py) | Find changed blocks between two versions |
 | [advanced/parallel_parse.py](https://github.com/lbliii/patitas/blob/main/examples/advanced/parallel_parse.py) | Parse documents in parallel |
