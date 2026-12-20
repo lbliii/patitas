@@ -112,7 +112,7 @@ from patitas.text import extract_text
 from patitas.tokens import Token, TokenType
 from patitas.visitor import BaseVisitor, transform
 
-__version__ = "0.7.1"
+__version__ = "0.7.2"
 
 
 def parse(

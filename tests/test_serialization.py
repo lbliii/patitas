@@ -233,3 +233,72 @@ class TestErrorHandling:
         text_json = json.dumps(to_dict(_text("hello")))
         with pytest.raises(ValueError, match="Expected Document"):
             from_json(text_json)
+
+
+def test_compact_json_matches_sorted_dictionary_with_extensions() -> None:
+    from dataclasses import dataclass
+
+    from patitas.directives.options import DirectiveOptions
+    from patitas.nodes import Directive
+
+    @dataclass(frozen=True, slots=True)
+    class Options(DirectiveOptions):
+        labels: tuple[str, ...]
+        rating: float
+
+    @dataclass(frozen=True, slots=True)
+    class ExtraText(Text):
+        extra: str
+
+    span = SourceLocation(8, 5, 40, 43, 9, 0, '🐾"\\file.md')
+    nested = _para(
+        Text(location=span, content='\x00猫"\n\\\ud800'),
+        ExtraText(location=span, content="two", extra="é"),
+    )
+    directive = Directive(
+        location=span,
+        name="custom",
+        title=None,
+        options=Options(("👀", "two"), 2.5),
+        children=(nested,),
+    )
+    doc = _doc(directive, _heading(3, "End"))
+    for indent in (None, 0, 2):
+        assert to_json(doc, indent=indent) == json.dumps(
+            to_dict(doc), sort_keys=True, indent=indent
+        )
+
+
+def test_compact_json_is_local_to_each_call() -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    from patitas import Markdown
+
+    md = Markdown(plugins=["all"])
+    docs = [
+        md.parse(f"# {n} 👀\n\n| a | b |\n|:---|---|\n| **x** | y |\n\n- [x] Done\n")
+        for n in range(8)
+    ]
+    expected = [json.dumps(to_dict(doc), sort_keys=True) for doc in docs]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert list(pool.map(to_json, docs * 8)) == expected * 8
+    for doc, raw in zip(docs, expected, strict=True):
+        assert from_json(raw) == doc
+
+
+def test_compact_json_matches_reference_across_spec_examples() -> None:
+    from pathlib import Path
+
+    from patitas import Markdown
+
+    fixtures = Path(__file__).parent / "fixtures"
+    for filename, parser in (
+        ("commonmark_spec_0_31_2.json", Markdown()),
+        ("gfm_spec_0_29.json", Markdown(plugins=["all"])),
+    ):
+        for example in json.loads((fixtures / filename).read_text(encoding="utf-8")):
+            doc = parser.parse(example["markdown"])
+            assert to_json(doc) == json.dumps(to_dict(doc), sort_keys=True), (
+                filename,
+                example["example"],
+            )
