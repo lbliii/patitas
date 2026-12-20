@@ -93,6 +93,20 @@ Reference labels, destinations and titles can contain pipes. For example,
 `[Guide][a|b]` resolves through `[a|b]: /one|two "A | B"`. The AST keeps
 `/one|two` as the destination and the HTML renderer emits `/one%7Ctwo`.
 
+A definition in a block quote can resolve links across the document.
+Inside a quoted code fence, it remains example text. In this example,
+`[Guide]` resolves to `/guide` even though the sample definition comes first.
+
+````markdown
+> ```md
+> [Guide]: /example
+> ```
+
+[Guide]
+
+[Guide]: /guide
+````
+
 ## High-Level API
 
 ### parse()

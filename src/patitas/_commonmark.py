@@ -457,8 +457,8 @@ class _Export:
             if row < quoted_until:
                 continue
             if token.type == T.FENCED_CODE_START:
-                # Inside quotes the lexer leaves both boundaries as START
-                # tokens and delegates collecting the body to its consumer.
+                # The export pass masks quoted fence bodies and closers.
+                # Use the original source span to keep the entire example literal.
                 if row in quotes and T.BLOCK_QUOTE_MARKER in types.get(row, {}):
                     quoted_until, closed = quotes[row]
                     for j in range(row, quoted_until):

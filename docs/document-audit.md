@@ -82,15 +82,37 @@ the fields from the original source with a second read of the definition.
 This preserves escaped characters and multiline definitions without changing
 the AST or URL encoder.
 
+Quoted fences keep definition-like lines literal until a matching closer
+or the end of the quote. A shorter fence, a different marker or an extra
+quote marker inside the example cannot activate a definition. The lexer
+still exposes ordinary quoted definitions for document-wide lookup.
+
+Run `python benchmarks/audit_documents.py --references` on each revision
+using the same script. The following measurements compare the first audit
+checkpoint with both reference fixes applied. Times and traced allocations
+use the methodology above. The synthetic workloads have 4,000 lines of
+definitions or quoted code.
+
+| Workload | Before ms | After ms | Before peak MiB | After peak MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Plain definitions | 24.12 | 23.82 | 2.245 | 2.245 |
+| Pipes in every field | 21.05 | 38.90 | 1.354 | 2.291 |
+| Definition-like lines in quoted code | 41.66 | 26.22 | 5.258 | 3.932 |
+
+The old parser collapsed distinct labels at the first pipe. Correct parsing
+retains all of them and rescans ambiguous definitions. Quoted examples now
+avoid building a reference table for code. These cases were reproduced with
+synthetic inputs. The same real-document sample retained full and incremental
+parity, with no missing target occurrences or incorrect top-level start lines.
+
 ## Remaining issues in priority order
 
-1. **Container boundaries and reference fidelity.** A definition inside a
-   quoted code fence can escape the example and resolve a later link.
-   Reproduce with `"> ~~~\n> [x]: /wrong\n> ~~~\n\n[x]\n"`. Preserve the
-   literal example and leave the last label unresolved. A definition
+1. **Container boundaries and reference fidelity.** A definition
    directly following a list marker can also remain literal. The list
    fix tracks a single content indent. Returning from a nested list to
    an unclosed fence in the outer item still needs container-aware handling.
+   Some indented quoted examples with leading tabs also differ from
+   markdown-it-py in the whitespace rendered inside the code block.
 2. **Incremental reuse.** Reference definitions, directives and explicit
    anchors trigger conservative fallbacks. Measure eligible edits separately
    before widening reuse. Keep exact nested locations, rendered HTML and

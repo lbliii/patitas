@@ -119,6 +119,20 @@ def stress(n: int) -> None:
     measure(f"parse {2 * n} definitions", lambda: md.parse(refs))
 
 
+def reference_stress(n: int) -> None:
+    md = Markdown(profile="commonmark")
+    plain = "[ref0]\n\n" + "".join(f'[ref{i}]: /a/path/to/{i} "title"\n' for i in range(n))
+    pipes = "[ref|0]\n\n" + "".join(f'[ref|{i}]: /a|path/to/{i} "title|more"\n' for i in range(n))
+    quoted = "> ~~~\n" + "".join(f"> [ref{i}]: /wrong\n" for i in range(n)) + "> ~~~\n\n[ref0]\n"
+    measure(f"parse {n} plain definitions", lambda: md.parse(plain))
+    measure(f"parse {n} definitions with pipes", lambda: md.parse(pipes))
+    measure(f"parse {n} quoted code lines", lambda: md.parse(quoted))
+    # Report correctness alongside timing so the original broken baseline can run too.
+    print("pipe fields preserved", 'href="/a%7Cpath/to/0" title="title|more"' in md(pipes))
+    html = md(quoted)
+    print("quoted definitions literal", html.count("]: /wrong") == n and "<p>[ref0]</p>" in html)
+
+
 def profile(path: Path) -> None:
     md = Markdown()
     source = body(path)
@@ -140,7 +154,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="*", type=Path, help="Corpus directories or large files")
     parser.add_argument("--stress", action="store_true")
+    parser.add_argument("--references", action="store_true")
     args = parser.parse_args()
+    if args.references:
+        for size in (1000, 4000):
+            reference_stress(size)
     for path in args.paths:
         if path.is_dir():
             audit(path)

@@ -21,6 +21,11 @@ from patitas.tokens import Token, TokenType
 class LexerClassifierHost(Protocol):
     """Structural contract for the composed Lexer used by classifier mixins."""
 
+    _pos: int
+    _quoted_fence: tuple[int, int] | None
+
+    def _is_closing_fence(self, line: str) -> bool: ...
+
     # Token construction / indentation helpers (provided by Lexer core).
     def _make_token(
         self,

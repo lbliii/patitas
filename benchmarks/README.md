@@ -9,6 +9,7 @@ or more large files, or the synthetic stress cases. No network access is needed.
 
 ```bash
 python benchmarks/audit_documents.py --stress /path/to/content /path/to/large.md
+python benchmarks/audit_documents.py --references
 ```
 
 For each directory the script sorts Markdown files by byte size and path,
@@ -21,6 +22,10 @@ The link comparison counts anchors targeting reference destinations known to
 markdown-it-py in CommonMark mode. This flags possible omissions for manual
 review. Inline links can share those destinations, and site-specific shortcodes
 are unexpanded. The check does not establish all link text or URL equivalence.
+
+The `--references` comparison times parse-only workloads with plain
+definitions, pipes in all fields, and definition-like lines in quoted
+code. Check the printed correctness flags before comparing timing.
 
 File and stress timings use the median of five calls after warmup, with peak
 Python allocations measured separately using tracemalloc. Footnote rendering

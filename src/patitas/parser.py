@@ -387,8 +387,8 @@ class Parser(
         fixed_blocks = []
         for block in blocks:
             if isinstance(block, FencedCode) and block.content_override is None:
-                # Extract code from sub-parser's source (content)
-                code = block.get_code(content)
+                # get_code strips fence indentation when reading the override.
+                code = content[block.source_start : block.source_end]
                 fixed_block = FencedCode(
                     location=block.location,
                     source_start=block.source_start,

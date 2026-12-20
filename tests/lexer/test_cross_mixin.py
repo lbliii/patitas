@@ -76,6 +76,8 @@ class TestBlockQuoteNestedBlocks:
 > - list item
 >
 > ```python
+> print(1)
+> ```
 >
 > ---
 """
@@ -86,7 +88,18 @@ class TestBlockQuoteNestedBlocks:
         assert TokenType.ATX_HEADING in token_types
         assert TokenType.LIST_ITEM_MARKER in token_types
         assert TokenType.FENCED_CODE_START in token_types
+        assert TokenType.FENCED_CODE_END in token_types
         assert TokenType.THEMATIC_BREAK in token_types
+
+    def test_unclosed_quoted_fence_keeps_block_syntax_literal(self) -> None:
+        source = "> ```python\n> ---\n> [x]: /wrong\n\n[x]: /right\n"
+        tokens = list(Lexer(source).tokenize())
+        assert [t.value for t in tokens if t.type == TokenType.FENCED_CODE_CONTENT] == [
+            "---",
+            "[x]: /wrong",
+        ]
+        assert all(t.type != TokenType.THEMATIC_BREAK for t in tokens)
+        assert [t.location.lineno for t in tokens if t.type == TokenType.LINK_REFERENCE_DEF] == [5]
 
 
 class TestListNestedBlocks:
@@ -280,3 +293,19 @@ More paragraph text.
         assert TokenType.FENCED_CODE_START in token_types
         assert TokenType.THEMATIC_BREAK in token_types
         assert TokenType.BLANK_LINE in token_types
+
+
+def test_quoted_code_does_not_emit_definitions_or_swallow_other_blocks() -> None:
+    source = "> ~~~~\n> [x]: /wrong\n> ~~~\n> [y]: /wrong\n> ~~~~\n> [x]: /right\n"
+    tokens = list(Lexer(source).tokenize())
+    definitions = [t for t in tokens if t.type == TokenType.LINK_REFERENCE_DEF]
+    assert len(definitions) == 1
+    assert definitions[0].location.lineno == 6
+    assert source[definitions[0].location.offset : definitions[0].location.end_offset] == (
+        "> [x]: /right\n"
+    )
+    assert [t.value for t in tokens if t.type == TokenType.FENCED_CODE_CONTENT] == [
+        "[x]: /wrong",
+        "~~~",
+        "[y]: /wrong",
+    ]

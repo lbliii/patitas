@@ -97,6 +97,7 @@ class Lexer(
         "_mode",
         "_pos",
         "_previous_line_blank",  # Track blank lines for inline HTML block decisions
+        "_quoted_fence",  # (next line offset, quote depth) or None
         "_saved_col",
         "_saved_lineno",
         "_source",
@@ -130,6 +131,7 @@ class Lexer(
         self._text_transformer = text_transformer
 
         # Fenced code state
+        self._quoted_fence: tuple[int, int] | None = None
         self._fence_char: str = ""
         self._fence_count: int = 0
         self._fence_info: str = ""
