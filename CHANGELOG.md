@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-20
+
+### Changed
+
+- Parse ordinary prose, simple table rows and source line boundaries faster.
+  Extended links and escaped pipes still follow their existing rules.
+- Serialize compact document JSON without building a second tree. The wire
+  format, source locations and pretty-printed output are unchanged.
+
 ## [0.7.1] - 2026-12-20
 
 ### Changed

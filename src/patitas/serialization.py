@@ -23,6 +23,7 @@ Thread Safety:
 
 import json
 from dataclasses import fields
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from patitas.directives.options import DirectiveOptions
@@ -97,6 +98,14 @@ _NODE_TYPES: dict[str, type[Node]] = {
 }
 
 
+def _wire_fields(cls: type[Node]) -> tuple[str, ...]:
+    return tuple(f.name for f in fields(cls) if f.name != "_settings")
+
+
+# Immutable schema only. Do not retain extension types or documents.
+_NODE_FIELDS = MappingProxyType({cls: _wire_fields(cls) for cls in _NODE_TYPES.values()})
+
+
 def to_dict(node: Node) -> dict[str, Any]:
     """Convert an AST node to a JSON-compatible dict.
 
@@ -112,11 +121,11 @@ def to_dict(node: Node) -> dict[str, Any]:
     """
     result: dict[str, Any] = {"_type": type(node).__name__}
 
-    for f in fields(node):
-        if f.name == "_settings":
-            continue
-        value = getattr(node, f.name)
-        result[f.name] = _serialize_value(value, f.name)
+    names = _NODE_FIELDS.get(type(node))
+    if names is None:
+        names = _wire_fields(type(node))
+    for name in names:
+        result[name] = _serialize_value(getattr(node, name), name)
 
     return result
 
@@ -177,13 +186,13 @@ def from_dict(data: dict[str, Any], *, directive_registry: DirectiveRegistry | N
         raise ValueError(msg)
 
     kwargs: dict[str, Any] = {}
-    for f in fields(node_cls):
-        if f.name == "_settings" or f.name not in data:
+    for name in _NODE_FIELDS[node_cls]:
+        if name not in data:
             continue
-        raw = data[f.name]
+        raw = data[name]
         if (
             node_cls is Directive
-            and f.name == "options"
+            and name == "options"
             and isinstance(raw, dict)
             and raw.get("_type") == "DirectiveOptions"
             and (directive_registry is not None or len(raw) > 1)
@@ -199,11 +208,11 @@ def from_dict(data: dict[str, Any], *, directive_registry: DirectiveRegistry | N
             )
             handler = registry.get(data["name"])
             if handler is not None:
-                kwargs[f.name] = handler.options_class(
+                kwargs[name] = handler.options_class(
                     **{key: value for key, value in raw.items() if key != "_type"}
                 )
                 continue
-        kwargs[f.name] = _deserialize_value(raw, directive_registry)
+        kwargs[name] = _deserialize_value(raw, directive_registry)
 
     return node_cls(**kwargs)
 
@@ -233,6 +242,71 @@ def _deserialize_value(value: Any, registry: DirectiveRegistry | None) -> Any:
     return value
 
 
+# Only built-in field names and type discriminators are static. Encode all
+# document content with the same JSON rules as the public dictionary path.
+_JSON_LAYOUTS = MappingProxyType(
+    {
+        cls: (
+            '{"_type": ' + json.dumps(name),
+            tuple((", " + json.dumps(key) + ": ", key) for key in sorted(_NODE_FIELDS[cls])),
+        )
+        for name, cls in _NODE_TYPES.items()
+    }
+)
+
+
+class _CompactEncoder:
+    """Emit the sorted wire format without materializing a parallel AST."""
+
+    __slots__ = ("_encode", "_last_location", "_location_json", "parts")
+
+    def __init__(self) -> None:
+        self.parts: list[str] = []
+        self._encode = json.JSONEncoder(sort_keys=True).encode
+        self._last_location: SourceLocation | None = None
+        self._location_json = ""
+
+    def write(self, node: Node) -> None:
+        append = self.parts.append
+        layout = _JSON_LAYOUTS.get(type(node))
+        if layout is None:
+            # Extension dataclasses may add arbitrary JSON-compatible fields.
+            append(self._encode(to_dict(node)))
+            return
+        prefix, entries = layout
+        append(prefix)
+        for label, name in entries:
+            append(label)
+            value = getattr(node, name)
+            if type(value) is str:
+                append(self._encode(value))
+            elif value is None:
+                append("null")
+            elif type(value) is SourceLocation:
+                # Inline siblings and table cells often share one frozen span.
+                if value is not self._last_location:
+                    self._location_json = self._encode(_serialize_value(value))
+                    self._last_location = value
+                append(self._location_json)
+            elif type(value) is tuple:
+                append("[")
+                for index, item in enumerate(value):
+                    if index:
+                        append(", ")
+                    if isinstance(item, Node):
+                        self.write(item)
+                    else:
+                        append(self._encode(_serialize_value(item)))
+                append("]")
+            elif type(value) is bool:
+                append("true" if value else "false")
+            elif type(value) is int:
+                append(str(value))
+            else:
+                append(self._encode(_serialize_value(value)))
+        append("}")
+
+
 def to_json(doc: Document, *, indent: int | None = None) -> str:
     """Serialize a Document AST to a JSON string.
 
@@ -246,7 +320,11 @@ def to_json(doc: Document, *, indent: int | None = None) -> str:
         JSON string.
 
     """
-    return json.dumps(to_dict(doc), sort_keys=True, indent=indent)
+    if indent is not None:
+        return json.dumps(to_dict(doc), sort_keys=True, indent=indent)
+    encoder = _CompactEncoder()
+    encoder.write(doc)
+    return "".join(encoder.parts)
 
 
 def from_json(data: str, *, directive_registry: DirectiveRegistry | None = None) -> Document:
