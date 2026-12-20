@@ -34,11 +34,15 @@ to their owning block, and some nested parsers use local coordinates.
 The edit comparison uses the default profile and includes full-parse fallbacks.
 The link comparison uses the strict CommonMark profile.
 
+A separate synthetic case exposed empty anchors for nonempty symbolic headings.
+The follow-up uses `section` with the usual collision handling for these headings.
+It preserves empty headings, explicit IDs, custom slugifiers and strict CommonMark.
+
 ## Timing and memory
 
 CPython 3.14.8, macOS ARM64, one worker, concurrent machine load. Times are
 milliseconds. Peak allocations are MiB from tracemalloc, excluding prior
-inputs and pre-parsed trees. The baseline is the parent of this batch.
+inputs and pre-parsed trees. The baseline predates the first audit checkpoint.
 
 | Workload | Before ms | After ms | Before peak | After peak |
 | --- | ---: | ---: | ---: | ---: |
@@ -85,6 +89,3 @@ python benchmarks/audit_documents.py --stress "$DD" "$K8S" \
    anchors trigger conservative fallbacks. Measure eligible edits separately
    before widening reuse. Keep exact nested locations, rendered HTML and
    definition invalidation as correctness gates.
-4. **Heading anchors.** A symbol-only heading can produce an empty ID in
-   a synthetic case. The default profile pins empty-heading behavior.
-   Preserve that contract pending a decision on nonempty symbolic headings.

@@ -427,6 +427,28 @@ class TestTightListComplexStructures:
 class TestHeadingSlugGeneration:
     """Tests for heading ID/slug generation."""
 
+    @pytest.mark.parametrize("profile", [None, "patitas"])
+    def test_symbol_headings_share_section_ids_but_leave_empty_ids_alone(
+        self, profile: str | None
+    ) -> None:
+        source = "#\n\n# 🐾\n\n# Section\n\n# !!!\n\n# 🐾 {#paws}\n\n#\n"
+        md = Markdown(profile=profile)
+        doc = md.parse(source)
+        renderer = HtmlRenderer(source=source, profile=profile)
+        html = renderer.render(doc)
+        assert html == md(source)
+        expected = ["", "section", "section-1", "section-2", "paws", "-1"]
+        assert [heading.slug for heading in renderer.get_headings()] == expected
+        for slug in expected:
+            assert html.count(f'id="{slug}"') == 1
+        assert '<h1 id="section">🐾</h1>' in html
+
+    def test_symbol_heading_preserves_custom_slugifier_and_commonmark(self) -> None:
+        source = "# 🐾"
+        renderer = HtmlRenderer(slugify=lambda _text: "")
+        assert renderer.render(Markdown().parse(source)) == '<h1 id="">🐾</h1>\n'
+        assert Markdown(profile="commonmark")(source) == "<h1>🐾</h1>\n"
+
     def test_nested_directive_headings_share_the_document_slug_sequence(self) -> None:
         source = "# Section\n\n::::{note}\n:::{tip}\n## Section\n:::\n::::\n\n# Section\n\n# 東京\n"
         renderer = HtmlRenderer(source=source)

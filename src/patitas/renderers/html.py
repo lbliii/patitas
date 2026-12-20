@@ -331,6 +331,9 @@ class HtmlRenderer:
 
         # Use explicit ID if provided, otherwise generate slug
         slug = heading.explicit_id or self._slugify(text)
+        # Keep empty headings and custom slugifiers on their existing ID sequence.
+        if not slug and self._slugify is default_slugify and text.strip():
+            slug = "section"
 
         # Slugs are only added during a render. Resume after the last
         # allocation, but still skip names claimed by other headings.

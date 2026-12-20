@@ -65,6 +65,12 @@ its built-ins, even if empty. An empty plugin list leaves built-in handlers
 enabled outside strict mode. Both profiles preserve raw HTML. Sanitize
 untrusted content separately.
 
+Outside strict CommonMark, the default renderer gives a symbol-only heading
+such as `## 🐾` the anchor `section`. If a previous heading already uses that
+ID, the renderer picks the next available suffix, such as `section-1`.
+Empty headings keep their existing IDs. Explicit IDs and custom slugifiers
+still take precedence.
+
 With `Markdown(plugins=["footnotes"])`, each referenced note appears once
 in first-reference order. Its backlinks include references from other notes.
 
