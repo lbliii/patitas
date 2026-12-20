@@ -128,7 +128,7 @@ def validate(pages, public, *, offline, app_root, source, mount, base_path):
                 manifest, app_root=app_root, source=source, mount=mount, base_path=base_path
             )
         except (OSError, ValueError, yaml.YAMLError) as exc:
-            return [f"stale build provenance: {exc}. Rebuild with fura export --fresh"], {}, {}
+            return [f"stale build provenance: {exc}. Rebuild with fura build --full"], {}, {}
         prefix = str(manifest.extensions.get("base_path", "")).rstrip("/")
         for item in manifest.artifacts:
             if item.path in records:
@@ -172,7 +172,7 @@ def validate(pages, public, *, offline, app_root, source, mount, base_path):
             raise ValueError(f"empty or stale generated endpoint: {relative}")
         if record.fingerprint != "sha256:" + hashlib.sha256(data).hexdigest():
             raise ValueError(
-                f"missing or stale SHA-256 for {relative}, rebuild with fura export --fresh"
+                f"missing or stale SHA-256 for {relative}, rebuild with fura build --full"
             )
         if relative.endswith(".json"):
             json.loads(data)
@@ -232,7 +232,7 @@ def main():
         "--snapshots", type=Path, help="Require an exact match to this reviewed bundle"
     )
     parser.add_argument("--app-root", type=Path, help="Trusted local Furatena app for --public")
-    parser.add_argument("--public", type=Path, help="Trusted directory from fura export --fresh")
+    parser.add_argument("--public", type=Path, help="Trusted directory from fura build --full")
     parser.add_argument(
         "--bundle",
         action="store_true",

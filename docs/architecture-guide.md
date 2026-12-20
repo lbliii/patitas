@@ -25,7 +25,7 @@ publisher="$(mktemp -d)/publisher"
 uv venv --python 3.14t "$publisher"
 uv pip install --refresh-package furatena --python "$publisher/bin/python" -r site/publisher.txt
 uv pip check --python "$publisher/bin/python"
-"$publisher/bin/fura" --app-root site serve --author
+"$publisher/bin/fura" --app-root site serve
 ```
 
 Stop the preview and run the following from the same shell for a static build.
@@ -34,7 +34,7 @@ A fresh directory keeps prior exports out of the artifact.
 ```sh
 export FURA_OUTPUT_ROOT="$(mktemp -d)"
 "$publisher/bin/fura" --app-root site check --content-only --warnings-as-errors
-"$publisher/bin/fura" --app-root site export --fresh --release-feed --base-path /patitas --base-url https://lbliii.github.io/patitas
+"$publisher/bin/fura" --app-root site build --full --release-feed --base-path /patitas --base-url https://lbliii.github.io/patitas
 "$publisher/bin/python" site/verify_pages.py
 PATITAS_PAGES_OUTPUT="$FURA_OUTPUT_ROOT/pages" uv run --group dev pytest -q tests/test_pages.py
 ```
