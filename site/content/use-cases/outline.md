@@ -10,16 +10,22 @@ weight: 10
 ## Inspect top-level blocks
 
 ```python
-from patitas import Heading, parse
+from patitas import Heading, extract_text, parse
 
 doc = parse("# Handbook\n\n## Install\n\n## Run")
-levels = [block.level for block in doc.children
-          if isinstance(block, Heading)]
-assert levels == [1, 2, 2]
+for block in doc.children:
+    if isinstance(block, Heading):
+        print("  " * (block.level - 1) + extract_text(block))
+```
+
+```text
+Handbook
+  Install
+  Run
 ```
 
 ## Decide what belongs in navigation
 
-This example only examines direct children. A visitor can walk deeper when headings inside containers belong in your outline. Test a fenced code example that begins with `#` to confirm it stays out of the menu.
+This example only examines direct children. A visitor can walk deeper when headings inside containers belong in your outline. Try the [shell comment example](/docs/get-started/quickstart/) to see how a code fence affects the menu.
 
 [Walk the syntax tree](/docs/extending/ast-processing/)

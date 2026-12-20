@@ -65,7 +65,7 @@ Use the `parse()` function.
 
 ## Strikethrough
 
-Use double tildes for strikethrough (extension):
+Enable [`Markdown(plugins=["strikethrough"])`](/docs/extending/plugins/) to turn double tildes into `<del>`. The default leaves the tildes visible.
 
 ```markdown
 This is ~~deleted~~ text.

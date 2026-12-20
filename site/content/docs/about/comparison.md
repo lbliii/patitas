@@ -1,6 +1,6 @@
 ---
 title: Parser Comparison
-description: An honest comparison of Patitas vs markdown-it-py, Python-Markdown, and mistune
+description: Compare Patitas with markdown-it-py, Python-Markdown, and mistune
 draft: false
 weight: 40
 lang: en
@@ -22,14 +22,10 @@ icon: table
 
 # Parser Comparison
 
-Choosing a Python Markdown parser is a tradeoff. This page compares Patitas with
-the three most common alternatives — [markdown-it-py][mdit], [Python-Markdown][pymd],
-and [mistune][mistune] — so you can decide which fits your project.
-
-The goal here is to be honest, not to win every row. Patitas explicitly does
-**not** try to beat mistune or markdown-it-py on raw single-thread speed (see
-[Explicitly Not Planned](#a-note-on-honesty) below). It optimizes for safety,
-typing, and free-threading instead.
+Try one real page with [markdown-it-py][mdit], [Python-Markdown][pymd],
+[mistune][mistune] or Patitas. Compare the generated heading IDs, HTML
+handling and extensions you rely on. If you also build a menu or check links,
+compare how each library represents the document.
 
 ## At a Glance
 
@@ -46,13 +42,10 @@ typing, and free-threading instead.
 | Output sanitization | AST-level `sanitize()` with policies | `html: False` default | `safe_mode` removed; use bleach | `escape=True` default |
 | Incremental re-parse | `parse_incremental()` | No | No | No |
 
-The percentages and pass counts above are tracked in the repo (see
-[GFM compliance tracking](https://github.com/lbliii/patitas/blob/main/docs/gfm-compliance.md?plain=0))
-rather than asserted as marketing claims.
+See [GFM compliance tracking](https://github.com/lbliii/patitas/blob/main/docs/gfm-compliance.md?plain=0)
+for the fixture version, plugin selection and remaining differences.
 
 ## Python Version and Free-Threading
-
-This is the sharpest line between Patitas and everything else.
 
 - **Patitas is Python 3.14+ only.** Supporting older versions would compromise
   the free-threading and modern-syntax design, so it is

@@ -1,6 +1,6 @@
 ---
 title: Read structure before rendering.
-description: Inspect a heading and render the same document without parsing it twice.
+description: Read the heading level and label, then render the same document.
 layout: page
 type: doc
 weight: 11
@@ -9,16 +9,26 @@ weight: 11
 ## Parse a document
 
 ```python
-from patitas import parse, render
+from patitas import Heading, extract_text, parse, render
 
-document = parse("# Release notes")
+source = "## **Install**"
+document = parse(source)
 heading = document.children[0]
-print(type(heading).__name__, heading.level)
-print(render(document))
+if isinstance(heading, Heading):
+    print(heading.level, extract_text(heading))
+print(render(document, source=source), end="")
+```
+
+```text
+2 Install
+<h2 id="install"><strong>Install</strong></h2>
 ```
 
 ## Use the tree again
 
-The first line reads `Heading 1`. Change the text to `## Release notes` and compare the level with the HTML heading tag. The tree is immutable. To produce a different document, use a [transformation](/docs/extending/ast-processing/).
+A menu gets a plain label. The page keeps the bold text. Remove the two
+hash marks and the space, then rerun the example. The paragraph still
+renders, but the heading check skips it.
 
-[Meet the nodes](/docs/reference/nodes/)
+The tree is immutable. [Transform a copy](/docs/extending/ast-processing/)
+to change a heading level or [look up node fields](/docs/reference/nodes/).

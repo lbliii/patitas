@@ -1,6 +1,6 @@
 ---
 title: Custom Directives
-description: Create your own directive handlers
+description: Render a custom callout while keeping the built-in directives.
 draft: false
 weight: 10
 lang: en
@@ -18,124 +18,78 @@ icon: layers
 
 # Custom Directives
 
-Create directive handlers to extend Markdown syntax.
+Wrap a paragraph in an HTML `aside` and keep the emphasis inside it.
+Run the first two examples together.
 
 ## DirectiveHandler Protocol
 
-Implement the `DirectiveHandler` protocol:
+A handler parses a block and renders its node. For a wrapper, the
+`directive` decorator supplies the parser. The function receives the node,
+its rendered children and an output buffer.
 
 ```python
-from patitas.directives import DirectiveHandler
-from patitas.nodes import Block, Directive
-from patitas.location import SourceLocation
-from patitas.stringbuilder import StringBuilder
+from patitas import Markdown, create_registry_with_defaults
+from patitas.directives.decorator import directive
 
-class MyDirective:
-    """Custom directive handler."""
-
-    name = "my-directive"
-
-    def parse(
-        self,
-        *,
-        title: str,
-        options: dict[str, str],
-        content: str,
-        location: SourceLocation | None = None,
-    ) -> Block | None:
-        """Parse directive into AST node."""
-        return Directive(
-            name=self.name,
-            title=title,
-            options=options,
-            raw_content=content,
-            children=(),
-            location=location,
-        )
-
-    def render(
-        self,
-        node: Directive,
-        out: StringBuilder,
-        render_children: callable,
-    ) -> None:
-        """Render directive to HTML."""
-        out.append(f'<div class="my-directive">')
-        out.append(f'<h4>{node.title}</h4>')
-        out.append(f'<p>{node.raw_content}</p>')
-        out.append('</div>')
+@directive("callout")
+def render_callout(node, children, out):
+    out.append(f'<aside class="callout">{children}</aside>')
 ```
+
+Keep handlers stateless. Here the wrapper is fixed and the children already
+contain HTML. Escape any plain text you insert yourself, including titles.
+For untrusted content, [sanitize the tree](../../reference/api/#sanitize)
+and review the HTML your handler emits.
 
 ## Registering Directives
 
-Use `DirectiveRegistry`:
+Start with the built-ins. Passing your own registry replaces the default set.
 
 ```python
-from patitas.directives import DirectiveRegistry, DirectiveRegistryBuilder
+builder = create_registry_with_defaults()
+builder.register(render_callout())
+md = Markdown(profile="patitas", directive_registry=builder.build())
+print(md(":::{callout}\nSave **first**.\n:::"))
+```
 
-# Build a registry
-builder = DirectiveRegistryBuilder()
-builder.register(MyDirective())
-
-registry = builder.build()
+```html
+<aside class="callout"><p>Save <strong>first</strong>.</p>
+</aside>
 ```
 
 ## Options Parsing
 
-Use typed options classes:
+For typed options, pass an options class to `@directive("callout", options=CalloutOptions)`.
+Read the parsed values from `node.options` in the handler.
 
 ```python
+from dataclasses import dataclass
 from patitas.directives import DirectiveOptions
 
-class MyOptions(DirectiveOptions):
+@dataclass(frozen=True, slots=True)
+class CalloutOptions(DirectiveOptions):
     color: str = "blue"
-    size: int = 12
-    enabled: bool = True
 
-class MyDirective:
-    name = "styled"
-    options_class = MyOptions
-
-    def parse(self, *, options: dict[str, str], **kwargs):
-        parsed = MyOptions.from_dict(options)
-        # parsed.color, parsed.size, parsed.enabled are typed
+assert CalloutOptions.from_raw({"color": "red"}).color == "red"
 ```
 
 ## Contracts
 
-Enforce nesting rules with contracts:
+Pass `contract=panels` to the decorator on a parent directive to describe
+which child directives belong inside it.
 
 ```python
 from patitas.directives import DirectiveContract
 
-TAB_SET_CONTRACT = DirectiveContract(
-    required_children=["tab-item"],
-    allowed_children=["tab-item"],
+panels = DirectiveContract(
+    requires_children=("panel",),
+    allows_children=("panel",),
 )
-
-class TabSetDirective:
-    name = "tab-set"
-    contract = TAB_SET_CONTRACT
 ```
 
 ## Parse-Only and Render-Only
 
-For simpler cases:
-
-```python
-from patitas.directives import DirectiveParseOnly, DirectiveRenderOnly
-
-class ParseOnlyDirective(DirectiveParseOnly):
-    name = "parse-only"
-
-    def parse(self, **kwargs) -> Block | None:
-        # Only parsing, use default renderer
-        pass
-
-class RenderOnlyDirective(DirectiveRenderOnly):
-    name = "render-only"
-
-    def render(self, node, out, render_children) -> None:
-        # Only rendering, use default parser
-        pass
-```
+`DirectiveParseOnly` and `DirectiveRenderOnly` describe the separate halves
+of a handler. See the [protocol signatures](https://github.com/lbliii/patitas/blob/main/src/patitas/directives/protocol.py)
+when writing a full `DirectiveHandler`. The [runnable callout](https://github.com/lbliii/patitas/blob/main/examples/directives/custom_directive.py)
+uses the decorator above.

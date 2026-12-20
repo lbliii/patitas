@@ -362,9 +362,10 @@ def test_real_patitas_site_is_reproducible_with_local_links_and_intact_examples(
                 target = Path(posixpath.normpath((name.parent / unquote(url.path)).as_posix()))
             assert target in pages, (name, href)
             if url.fragment:
-                # Patitas currently links to simple, hyphenated heading slugs.
+                # Step headings and API names lose punctuation in fragment IDs.
+                punctuation = str.maketrans("", "", ":()")
                 headings = {
-                    token.content.casefold().replace(" ", "-")
+                    token.content.casefold().translate(punctuation).replace(" ", "-")
                     for prev, token in pairwise(parsed[target])
                     if prev.type == "heading_open" and token.type == "inline"
                 }

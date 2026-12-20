@@ -1,6 +1,6 @@
 ---
 title: Quickstart
-description: Parse your first Markdown document in 2 minutes
+description: Build a menu from headings and keep code comments out of it.
 draft: false
 weight: 20
 lang: en
@@ -18,23 +18,27 @@ icon: zap
 
 # Quickstart
 
-Build a menu for a release page. The page includes a shell example with a
-comment that looks like a Markdown heading. Only the two real headings belong
-in the menu.
+The release notes now include a shell command. How do you keep the comment
+`# a comment` out of the menu? Ask Patitas for headings.
 
 ## Prerequisites
 
 [Install Patitas](../installation/) and run the following examples in order
 in the same Python session.
 
+If you only need HTML, [render a page in one call](/docs/get-started/).
+
 ## Step 1: Parse Markdown
+
+Keep the Markdown string alongside the parsed document. The renderer can
+read code directly from that string.
 
 ```python
 from patitas import Heading, extract_text, parse, render
 
 source = (
     "# Release notes\n\n"
-    "```sh\n# a comment\n```\n\n"
+    "```sh\n# a comment\npython -V\n```\n\n"
     "## Install"
 )
 doc = parse(source)
@@ -56,6 +60,9 @@ for block in doc.children:
 2 Install
 ```
 
+Replace `## Install` with `Install` and rerun the first two steps. The menu
+now lists only `Release notes`. Restore the heading and rerun step 1 before continuing.
+
 The shell comment belongs to the code block. To include headings inside
 containers such as quotes, [walk the tree](../../extending/ast-processing/).
 
@@ -70,6 +77,7 @@ print(render(doc, source=source), end="")
 ```html
 <h1 id="release-notes">Release notes</h1>
 <pre><code class="language-sh"># a comment
+python -V
 </code></pre>
 <h2 id="install">Install</h2>
 ```
@@ -79,7 +87,8 @@ The heading IDs give the menu two link targets, `#release-notes` and `#install`.
 ## Step 4: Sanitize Untrusted Input
 
 By default, rendering preserves raw HTML and URLs. For submissions from readers,
-apply the `web_safe` policy to remove raw HTML and filter URL schemes.
+apply `web_safe` to the tree before rendering. It removes raw HTML nodes and
+filters URL schemes. Changing the Markdown profile does neither.
 
 ```python
 from patitas import sanitize
@@ -107,6 +116,6 @@ assert md(source) == render(doc, source=source)
 
 ## Next Steps
 
-- [[docs/syntax/|Syntax Guide]] — Learn all Markdown syntax
-- [[docs/reference/api|API Reference]] — Full API documentation
-- [[docs/about/architecture|Architecture]] — How the parser works
+- [Collect headings inside quotes](/docs/extending/ast-processing/#collect-all-headings).
+- [Look up node fields](/docs/reference/nodes/) or [parser settings](/docs/reference/api/#syntax-profiles).
+- [Run an example from the repository](../examples/).

@@ -86,7 +86,7 @@ Indent with 4 spaces:
 
 Indent code blocks in lists:
 
-```markdown
+````markdown
 1. First step:
 
    ```python
@@ -94,25 +94,23 @@ Indent code blocks in lists:
    ```
 
 2. Second step
-```
+````
 
 ## Syntax Highlighting
 
-Install the `syntax` extra for highlighting:
+A language hint such as `python` gives the code a language class.
+For highlighted HTML, install the `syntax` extra and turn on highlighting.
 
 ```bash
-pip install patitas[syntax]
+python -m pip install 'patitas[syntax]'
 ```
-
-Then use the Rosettes highlighter:
 
 ```python
 from patitas import Markdown
-from patitas.highlighting import set_highlighter
-from rosettes import highlight
 
-set_highlighter(highlight)
-
-md = Markdown()
-html = md("```python\nprint('hello')\n```")
+md = Markdown(highlight=True)
+print(md("```python\nprint('hello')\n```"))
 ```
+
+Patitas uses Rosettes when available. The strict CommonMark profile rejects
+highlighting. See [custom highlighters](/docs/reference/api/#set_highlighter) for other renderers.

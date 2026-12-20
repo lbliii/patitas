@@ -280,6 +280,7 @@ body.fura-root[data-fura-presentation] {
     margin: 18px 0;
   }
   & .paper {
+    flex-wrap: wrap;
     margin-bottom: 24px;
     gap: 10px;
   }
@@ -333,7 +334,7 @@ body.fura-root[data-fura-presentation] {
   & .sheet {
     background: #fffaf0;
     padding: 34px 36px;
-    transform: rotate(1deg);
+    transform: none;
     box-shadow:
       0 5px 0 #ead9b8,
       0 6px 0 #baa578,
@@ -345,18 +346,42 @@ body.fura-root[data-fura-presentation] {
     border-radius: 5px;
     font-size: 16px;
   }
-  & .paperfoot {
+  & .sheet .edit {
     display: flex;
     align-items: center;
-    gap: 10px;
-    font-size: 15px;
-    font-style: italic;
-    border-top: 1px solid #beb39c;
-    margin-top: 20px;
-    padding-top: 15px;
+    gap: 0.45em;
+    font: 500 16px/1.4 var(--sans);
+    margin-bottom: 18px;
+    min-height: 44px;
   }
-  & .paperfoot svg {
-    width: 26px;
+  & .edit input {
+    margin: 0;
+    width: 1.2em;
+    height: 1.2em;
+    accent-color: var(--accent);
+  }
+  & .sheet:not(:has(#make-heading:checked)) .after,
+  & .sheet:has(#make-heading:checked) .before {
+    display: none;
+  }
+  & .sheet pre b {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  & .paperfoot {
+    display: grid;
+    gap: 12px;
+    font-size: 18px;
+    line-height: 30px;
+    border-top: 1px solid;
+    margin-top: 20px;
+    padding-top: 18px;
+  }
+  & .paperfoot strong {
+    font-size: 30px;
+  }
+  & .paperfoot .after {
+    font-size: 23px;
   }
   & .sheet pre {
     font-size: clamp(14px, 1.18vw, 18px);
@@ -1233,7 +1258,7 @@ html:is([data-theme="dark"], [data-theme="oled"]) #page-root .folio .switch svg 
   & #booktext span + span {
     display: none;
   }
-  & .sheet:has(input:not([value="0"]):checked) #booktext span:first-child {
+  & .sheet:has(input[name="paper"]:not([value="0"]):checked) #booktext span:first-child {
     display: none;
   }
   & .sheet:has(input[value="1"]:checked) #booktext span:nth-child(2),

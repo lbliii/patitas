@@ -1,28 +1,6 @@
 """Typed AST — collect headings for a table of contents."""
 
-from patitas import parse
-from patitas.nodes import Heading
-from patitas.visitor import BaseVisitor
-
-
-def _heading_text(node: Heading) -> str:
-    """Extract plain text from heading inline children."""
-    parts: list[str] = []
-    for child in node.children:
-        if hasattr(child, "content"):
-            parts.append(child.content)
-        else:
-            parts.append(_inline_text(child))
-    return "".join(parts)
-
-
-def _inline_text(node) -> str:
-    """Recursively extract text from inline nodes."""
-    if hasattr(node, "content"):
-        return node.content
-    if hasattr(node, "children"):
-        return "".join(_inline_text(c) for c in node.children)
-    return ""
+from patitas import BaseVisitor, Heading, extract_text, parse
 
 
 class TocCollector(BaseVisitor[None]):
@@ -32,7 +10,7 @@ class TocCollector(BaseVisitor[None]):
         self.headings: list[tuple[int, str]] = []
 
     def visit_heading(self, node: Heading) -> None:
-        text = _heading_text(node)
+        text = extract_text(node)
         self.headings.append((node.level, text))
 
 
@@ -40,7 +18,7 @@ source = """# Introduction
 
 Welcome to the guide.
 
-## Getting Started
+## Getting **Started**
 
 First steps.
 

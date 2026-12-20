@@ -1,7 +1,6 @@
 ---
-title: Choose how a document reads.
-description: Keep CommonMark output predictable or opt into named directives and generated
-  heading IDs.
+title: Choose a Markdown profile.
+description: Compare default heading IDs, strict CommonMark and compact documentation syntax.
 layout: page
 type: doc
 weight: 10
@@ -14,14 +13,24 @@ from patitas import Markdown
 
 plain = Markdown(profile="commonmark")
 guide = Markdown(profile="patitas")
-print(plain("# Setup"))
-print(guide("# Setup"))
+print(plain("## Install"), end="")
+print(guide("## Install"), end="")
 ```
 
-The CommonMark result is `<h1>Setup</h1>`. The Patitas result adds `id="setup"`, so readers can link to the heading.
+```html
+<h2>Install</h2>
+<h2 id="install">Install</h2>
+```
 
 ## Choose at the boundary
 
-Select the profile when you create the parser. Existing `Markdown()` calls keep their defaults. Neither profile sanitizes HTML. Review the [output policy](https://github.com/lbliii/patitas/blob/main/docs/security.md#output-sanitization) for user submissions.
+Use `Markdown()` for automatic heading IDs, built-in directives and roles.
+Choose `profile="patitas"` for [compact cards, steps and tabs](/docs/directives/compact/).
+Both can use [plugins](/docs/extending/plugins/) such as tables.
 
-[Write compact Markdown](/docs/directives/compact/)
+Choose `profile="commonmark"` for CommonMark 0.31.2. Directive markers stay
+literal. Strict mode rejects nonempty plugin lists, highlighting and custom
+registries. See [syntax profiles](/docs/reference/api/#syntax-profiles) for the exact rules.
+
+All three preserve raw HTML and URLs. [Filter reader submissions](/docs/get-started/quickstart/#step-4-sanitize-untrusted-input)
+before rendering them for the web.

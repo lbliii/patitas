@@ -24,9 +24,9 @@ icon: shield-check
 
 # LLM Safety
 
-When sending Markdown to an LLM (RAG retrieval, user-provided docs, context windows),
-you should sanitize untrusted content and render to a safe, structured format. Patitas
-provides a parse → sanitize → render pipeline for this.
+Use `sanitize()` to filter a document before `render_llm()` turns it into
+plain text. Instructions in the remaining text can still influence a model.
+Treat the result as untrusted data.
 
 ## Pipeline
 
@@ -34,7 +34,7 @@ provides a parse → sanitize → render pipeline for this.
 from patitas import parse, sanitize, render_llm
 from patitas.sanitize import llm_safe
 
-# 1. Parse
+user_content = "<script>alert(1)</script>\n\n**Welcome**"
 doc = parse(user_content)
 
 # 2. Sanitize (strip HTML, dangerous URLs, zero-width chars)
@@ -48,8 +48,8 @@ safe_text = render_llm(clean, source=user_content)
 
 The `llm_safe` policy strips:
 
-- **HTML** — All `HtmlBlock` and `HtmlInline` nodes (prevents script injection, hidden content)
-- **Dangerous URLs** — Links and images with `javascript:`, `data:`, `vbscript:` schemes
+- **HTML** — All `HtmlBlock` and `HtmlInline` nodes
+- **Disallowed URL schemes** — Links and images with explicit schemes outside `https`, `http` and `mailto`. Relative and scheme-less links remain.
 - **Zero-width / bidi characters** — Trojan Source mitigation (invisible Unicode that can
   change display order or hide malicious content)
 
@@ -76,7 +76,7 @@ Compose policies with the `|` operator:
 ```python
 from patitas.sanitize import strip_html, strip_dangerous_urls, normalize_unicode, allow_url_schemes
 
-# Only https and mailto
+# Restrict explicit schemes to https and mailto
 custom = strip_html | strip_dangerous_urls | normalize_unicode | allow_url_schemes("https", "mailto")
 clean = sanitize(doc, policy=custom)
 ```
@@ -93,11 +93,11 @@ Available building blocks: `strip_html`, `strip_html_comments`, `strip_dangerous
 - Images: `[image: alt text]`
 - HtmlBlock / HtmlInline: skipped (not rendered)
 
-No raw HTML is emitted. The format is predictable and parseable for downstream tools.
+Code samples and literal text can still contain angle brackets. Escape the result if you display it in HTML.
 
 ## Example
 
-Run the full pipeline:
+From the repository root, run
 
 ```bash
 python examples/llm_safety/llm_safe_context.py

@@ -1,6 +1,6 @@
 ---
 title: AST Nodes
-description: AST node types and structure
+description: Look up fields on headings, links, paragraphs, lists and code blocks.
 draft: false
 weight: 20
 lang: en
@@ -20,194 +20,124 @@ icon: git-branch
 
 # AST Nodes
 
-Patitas parses Markdown into a typed Abstract Syntax Tree (AST).
+`parse()` returns a `Document`. Its children form an abstract syntax tree
+(AST). Each node is a frozen, slotted dataclass with a `location`.
+Use `location.lineno` for the starting line and `location.source_file`
+for the filename supplied to `parse()`.
 
-All nodes are frozen dataclasses with slots for memory efficiency and thread safety.
+```python
+from patitas import Heading, extract_text, parse
+
+doc = parse("## **Install**", source_file="guide.md")
+heading = doc.children[0]
+if isinstance(heading, Heading):
+    print(heading.level, extract_text(heading), heading.location.lineno)
+```
+
+```text
+2 Install 1
+```
 
 ## Block Nodes
 
-Block nodes form the document structure.
-
 ### Document
 
-The root node (not typically used directly).
-
-```python
-@dataclass(frozen=True, slots=True)
-class Document:
-    children: tuple[Block, ...]
-    source_file: str | None = None
-```
+`children` is a tuple of top-level blocks. Use a [visitor](../../extending/ast-processing/)
+to reach blocks inside lists, quotes and directives.
 
 ### Heading
 
-```python
-@dataclass(frozen=True, slots=True)
-class Heading:
-    level: int  # 1-6
-    children: tuple[Inline, ...]
-    location: SourceLocation | None = None
-```
+`level` runs from 1 to 6. `style` is `atx` or `setext`. `children` contains
+inline nodes. `explicit_id` records a supplied ID. The renderer generates
+automatic IDs separately.
 
 ### Paragraph
 
-```python
-@dataclass(frozen=True, slots=True)
-class Paragraph:
-    children: tuple[Inline, ...]
-    location: SourceLocation | None = None
-```
+`children` holds inline nodes in reading order.
 
 ### List
 
-```python
-@dataclass(frozen=True, slots=True)
-class List:
-    ordered: bool
-    start: int | None  # For ordered lists
-    tight: bool
-    children: tuple[ListItem, ...]
-    location: SourceLocation | None = None
-```
+`items` is a tuple of `ListItem` nodes. `ordered` distinguishes numbered
+lists from bullets. `start` gives the starting number and `tight` controls
+paragraph wrappers.
 
 ### ListItem
 
-```python
-@dataclass(frozen=True, slots=True)
-class ListItem:
-    children: tuple[Block, ...]
-    location: SourceLocation | None = None
-```
+`children` holds blocks. `checked` is `True` or `False` for a task and
+`None` for an ordinary item.
 
 ### BlockQuote
 
-```python
-@dataclass(frozen=True, slots=True)
-class BlockQuote:
-    children: tuple[Block, ...]
-    location: SourceLocation | None = None
-```
+`children` holds the quoted blocks, including any nested quotes.
 
 ### CodeBlock
 
+Use `FencedCode` for a fence and `IndentedCode` for an indented block.
+Read `IndentedCode.code` directly. For a fence, `info` holds the optional
+language hint. Call `get_code(source)` with the original Markdown to account
+for offsets, indentation and nested content.
+
 ```python
-@dataclass(frozen=True, slots=True)
-class CodeBlock:
-    info: str  # Language hint
-    literal: str  # Code content
-    location: SourceLocation | None = None
+from patitas import FencedCode, parse
+
+source = "```sh\npython -V\n```"
+block = parse(source).children[0]
+if isinstance(block, FencedCode):
+    assert block.info == "sh"
+    assert block.get_code(source) == "python -V\n"
 ```
 
 ### ThematicBreak
 
-```python
-@dataclass(frozen=True, slots=True)
-class ThematicBreak:
-    location: SourceLocation | None = None
-```
+A horizontal rule has a location and no children.
 
 ### HtmlBlock
 
-```python
-@dataclass(frozen=True, slots=True)
-class HtmlBlock:
-    literal: str
-    location: SourceLocation | None = None
-```
+`html` contains raw HTML. [Filter untrusted input](../api/#sanitize)
+before rendering it for the web.
 
 ## Inline Nodes
 
-Inline nodes appear within blocks.
-
 ### Text
 
-```python
-@dataclass(frozen=True, slots=True)
-class Text:
-    literal: str
-    location: SourceLocation | None = None
-```
+`content` is the text of this run. For a label spanning several runs,
+use [extract_text](../api/#extract_text) on the parent.
 
 ### Emphasis
 
-```python
-@dataclass(frozen=True, slots=True)
-class Emphasis:
-    children: tuple[Inline, ...]
-    location: SourceLocation | None = None
-```
+`children` holds the inline nodes inside emphasis markers.
 
 ### Strong
 
-```python
-@dataclass(frozen=True, slots=True)
-class Strong:
-    children: tuple[Inline, ...]
-    location: SourceLocation | None = None
-```
+`children` holds the inline nodes inside strong emphasis markers.
 
 ### Code
 
-Inline code span.
-
-```python
-@dataclass(frozen=True, slots=True)
-class Code:
-    literal: str
-    location: SourceLocation | None = None
-```
+`CodeSpan.code` contains the inline code.
 
 ### Link
 
-```python
-@dataclass(frozen=True, slots=True)
-class Link:
-    destination: str
-    title: str
-    children: tuple[Inline, ...]
-    location: SourceLocation | None = None
-```
+`url` is the destination. `title` is optional. `children` holds the link label.
 
 ### Image
 
-```python
-@dataclass(frozen=True, slots=True)
-class Image:
-    destination: str
-    title: str
-    alt: str
-    location: SourceLocation | None = None
-```
+`url` is the image source, `alt` is its text alternative and `title` is optional.
 
 ### SoftBreak
 
-```python
-@dataclass(frozen=True, slots=True)
-class SoftBreak:
-    location: SourceLocation | None = None
-```
+A line ending within a paragraph.
 
 ### HardBreak
 
-```python
-@dataclass(frozen=True, slots=True)
-class HardBreak:
-    location: SourceLocation | None = None
-```
+`LineBreak` represents a forced line break, such as two trailing spaces followed by a newline.
 
 ### HtmlInline
 
-```python
-@dataclass(frozen=True, slots=True)
-class HtmlInline:
-    literal: str
-    location: SourceLocation | None = None
-```
+`html` holds a raw HTML fragment.
 
 ## Type Aliases
 
-```python
-Block = Heading | Paragraph | List | ListItem | BlockQuote | CodeBlock | ThematicBreak | HtmlBlock | Directive
-
-Inline = Text | Emphasis | Strong | Code | Link | Image | SoftBreak | HardBreak | HtmlInline
-```
+`Block` and `Inline` are unions in `patitas.nodes`. They also cover extensions
+such as `Directive`, `Table`, `MathBlock` and `FootnoteDef` for blocks, and
+`Role`, `Strikethrough`, `Math` and `FootnoteRef` for inline content.
+See the [full node reference](https://lbliii.github.io/patitas/api/patitas/nodes/) for constructors and fields.
