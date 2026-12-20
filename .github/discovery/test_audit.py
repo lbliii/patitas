@@ -11,7 +11,7 @@ JSONLD = '<script type="application/ld+json">{"@context":"https://schema.org","@
 
 
 class DiscoveryTests(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
@@ -19,7 +19,7 @@ class DiscoveryTests(unittest.TestCase):
             f"<sitemapindex><sitemap><loc>{BASE}pages.xml</loc></sitemap></sitemapindex>"
         )
 
-    def render(self, pages):
+    def render(self, pages) -> dict:
         locs = []
         for slug, markup in pages.items():
             directory = self.root / slug
@@ -33,20 +33,18 @@ class DiscoveryTests(unittest.TestCase):
         )
         return audit(self.root, BASE, depth=1)["findings"]
 
-    def test_project_scope_aliases_and_structure(self):
-        (self.root / "old.html").write_text(
-            '<meta http-equiv="refresh" content="0;url=guide/">'
-        )
+    def test_project_scope_aliases_and_structure(self) -> None:
+        (self.root / "old.html").write_text('<meta http-equiv="refresh" content="0;url=guide/">')
         findings = self.render(
             {
-                "": '<title>Site</title><a href="old.html">Go</a><a href="/other/">Sibling</a><a href="guide/index.html?x#%61">A</a>'
-                + JSONLD,
+                "": '<title>Site</title><a href="old.html">Go</a><a href="/other/">Sibling</a>'
+                '<a href="guide/index.html?x#%61">A</a>' + JSONLD,
                 "guide/": '<title>Guide</title><p id="a">Hello</p>' + JSONLD,
             }
         )
         self.assertFalse(findings)
 
-    def test_failures_and_isolated_cycle(self):
+    def test_failures_and_isolated_cycle(self) -> None:
         findings = self.render(
             {
                 "": '<title>Site</title><a href="a/">A</a><a href="#missing">Jump</a>',
@@ -70,7 +68,7 @@ class DiscoveryTests(unittest.TestCase):
         ):
             self.assertIn(key, findings)
 
-    def test_empty_export(self):
+    def test_empty_export(self) -> None:
         with self.assertRaises(ValueError):
             self.render({})
 
