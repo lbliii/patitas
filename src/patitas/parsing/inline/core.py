@@ -46,6 +46,11 @@ if TYPE_CHECKING:
     from patitas.parsing.protocols import InlineParsingHost
 
 
+def _may_have_autolinks(text: str) -> bool:
+    """Necessary markers for an email, HTTP(S) URL or mixed-case www. link."""
+    return "@" in text or "://" in text or ("." in text and "www." in text.lower())
+
+
 class InlineParsingCoreMixin:
     """Core inline parsing methods.
 
@@ -88,6 +93,13 @@ class InlineParsingCoreMixin:
         if not text:
             return ()
 
+        # Most table cells, link labels and short paragraphs are plain text.
+        # Preserve the same single Text node and the caller's source span.
+        if INLINE_SPECIAL.isdisjoint(text) and not (
+            self._autolinks_enabled and _may_have_autolinks(text)
+        ):
+            return (Text(location=location, content=text),)
+
         # Phase 1: Tokenize into typed token objects
         tokens = self._tokenize_inline(text, location)
 
@@ -114,6 +126,8 @@ class InlineParsingCoreMixin:
         # per-``[`` forward scan in _find_closing_bracket is O(n^2) on inputs like
         # "[[[[...". -1 means "no ``]`` anywhere".
         last_bracket = text.rfind("]")
+        # Decide once per inline input, never rescan the suffix for each run.
+        scan_links = self._autolinks_enabled and _may_have_autolinks(text)
 
         while pos < text_len:
             char = text[pos]
@@ -151,7 +165,7 @@ class InlineParsingCoreMixin:
                 # only '_' needs this.) If it does, link the full address —
                 # retracting the local-part prefix already emitted as text — and
                 # resume past the email. See gfm_autolinks for the scan rules.
-                if char == "_" and self._autolinks_enabled:
+                if char == "_" and scan_links:
                     email_hit = try_email_autolink_at_delimiter(text, pos, location)
                     if email_hit is not None:
                         local_start, email_end, email_node = email_hit
@@ -424,7 +438,7 @@ class InlineParsingCoreMixin:
 
             # Regular text - accumulate using frozenset lookup (O(1) per char)
             text_start = pos
-            if self._autolinks_enabled:
+            if scan_links:
                 # GFM extended autolinks: scan the full text from here for bare
                 # URLs / www links / emails. The scanner reads past inline-special
                 # characters that are valid inside a URL body (e.g. '&' '~' '$'
