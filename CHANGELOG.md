@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-20
+
+### Changed
+
+- `Markdown.parse_incremental()` can now reuse unchanged blocks around isolated
+  prose edits with custom directive registries. Keep the same parser instance
+  across edits. Ambiguous changes still use a full parse.
+
 ## [0.7.0] - 2026-12-20
 
 ### Added

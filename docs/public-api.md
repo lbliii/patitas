@@ -56,6 +56,12 @@ settings for the standalone helper. The public JSON shape and structural
 equality exclude these settings. Deserialized trees require a full parse on
 the next edit. Select the desired profile explicitly when loading saved data.
 
+Use the same `Markdown` instance for successive edits with a custom directive
+registry. Patitas can reuse unchanged blocks when a single line of plain
+text changes between directives or inside a simple directive. Changes to
+fences, raw bodies, references or registry identity use a full parse.
+The HTML preview API keeps its existing fallback for custom registries.
+
 For an HTML preview, call `md.preview(source, source_file=...)`. It returns
 an immutable `Preview` with `source`, `document` and `html`. Its
 `edit(start, end, replacement)` method returns a new preview using the

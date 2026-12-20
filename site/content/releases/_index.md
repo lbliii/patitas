@@ -27,10 +27,11 @@ Release history and changelogs.
 
 ## Latest Release
 
-- [0.7.0](/releases/0.7.0/) — Refresh a code fence after an edit and keep references inside fences literal (2026-12-20)
+- [0.7.1](/releases/0.7.1/) — Reuse unchanged blocks around edits with custom directives (2026-12-20)
 
 ## Earlier releases
 
+- [0.7.0](/releases/0.7.0/) — Refresh a code fence after an edit and keep references inside fences literal (2026-12-20)
 - [0.6.0](/releases/0.6.0/) — Experimental Portable Markdown export, incremental parsing fixes and refreshed guides (2026-12-14)
 - [0.5.0](/releases/0.5.0/) — Markdown profiles, compact groups and CommonMark export (2026-12-13)
 - [0.4.0](/releases/0.4.0/) — Content linting, sanitizer XSS fix, directive rendering fix, nesting limits (2026-06-15)

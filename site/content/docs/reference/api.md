@@ -379,6 +379,12 @@ plugins. Pass custom directive registries again or use the instance method.
 JSON stores syntax nodes only. After restoring a tree, choose the profile
 and plugins explicitly. Unknown or changed settings force a full parse.
 
+Use the same `Markdown` instance for successive edits with a custom directive
+registry. Patitas can reuse unchanged blocks when a single line of plain
+text changes between directives or inside a simple directive. Changes to
+fences, raw bodies, references or registry identity use a full parse.
+The HTML preview API keeps its existing fallback for custom registries.
+
 ### HTML previews
 
 **Added in 0.7.0.** The [preview example](https://github.com/lbliii/patitas/blob/main/examples/incremental/preview.py) requires Patitas 0.7.0 or later.

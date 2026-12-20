@@ -696,3 +696,69 @@ class TestFailureModes:
         # error must surface (no opaque swallow).
         with pytest.raises(ValueError, match="bounds boom"):
             parse_incremental("X", old_doc, 5, 3, 0)  # edit_start > edit_end
+
+
+@pytest.mark.parametrize(
+    "word,replacement", [("Before", "before"), ("Inner", "Other"), ("After", "Ending")]
+)
+def test_custom_registry_reuses_neighbors_of_plain_edit(word, replacement):
+    from patitas import DirectiveRegistryBuilder, Markdown, directive
+
+    @directive("widget")
+    def widget(node, children, sb):
+        sb.append(children)
+
+    md = Markdown(
+        plugins=["all"], directive_registry=DirectiveRegistryBuilder().register(widget()).build()
+    )
+    original = "Before text.\n\n:::{widget}\nInner text.\n:::\n\nAfter text.\n"
+    changed = original.replace(word, replacement)
+    previous = md.parse(original, source_file="guide.md")
+    start = original.index(word)
+    updated = md.parse_incremental(
+        changed, previous, start, start + len(word), len(replacement), source_file="guide.md"
+    )
+    full = md.parse(changed, source_file="guide.md")
+    assert updated == full
+    assert md.render(updated, source=changed) == md.render(full, source=changed)
+    for name, old, new in zip(
+        ("Before", "Inner", "After"), previous.children, updated.children, strict=True
+    ):
+        if name != word:
+            assert old is new
+
+
+def test_custom_registry_rechecks_handler_and_boundary_changes():
+    from patitas import DirectiveRegistryBuilder, Markdown, directive
+
+    @directive("rawdir")
+    def parsed(node, children, sb):
+        sb.append(children)
+
+    original = ":::{rawdir}\nBody.\n:::\n\nAfter text.\n"
+    previous = Markdown(directive_registry=_raw_directive_registry()).parse(original)
+    md = Markdown(directive_registry=DirectiveRegistryBuilder().register(parsed()).build())
+    start = original.index("After")
+    after = original.replace("After", "Other")
+    assert md.parse_incremental(after, previous, start, start + 5, 5) == md.parse(after)
+    for word, replacement in (("Body", ":::note"), ("After", "[new][x]"), (":::", "~~~")):
+        start = original.index(word)
+        changed = original[:start] + replacement + original[start + len(word) :]
+        assert md.parse_incremental(
+            changed, md.parse(original), start, start + len(word), len(replacement)
+        ) == md.parse(changed)
+
+
+def test_registry_edit_rebases_source_backed_fence_and_preserves_raw_directive():
+    from patitas import Markdown
+
+    md = Markdown(plugins=["all"], directive_registry=_raw_directive_registry())
+    source = ":::{rawdir}\n[code]: /literal\n:::\n\nEdit this paragraph.\n\n```py\nprint(42)\n```\n"
+    previous = md.parse(source)
+    for replacement in ("expand this", "", "écrire"):
+        start = source.index("this ")
+        after = source[:start] + replacement + source[start + 5 :]
+        updated = md.parse_incremental(after, previous, start, start + 5, len(replacement))
+        assert updated == md.parse(after)
+        assert updated.children[0] is previous.children[0]
+        assert md.render(updated, source=after) == md(after)
