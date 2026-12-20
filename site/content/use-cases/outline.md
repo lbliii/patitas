@@ -131,6 +131,8 @@ It stops at the next level one or two, or at the end of the file.
 A missing title raises `KeyError` so a renamed section can’t silently
 leave the README empty.
 
+[Move a hash line in and out of a code fence](https://lbliii.github.io/lbliii/markdown-ast-explorer/) and watch the heading count. Download the Python example to see the corresponding Patitas nodes. If you build many outlines, [compare parsing with one and two threads](https://lbliii.github.io/lbliii/python-free-threading/) on a fixed batch.
+
 ## Decide what belongs in navigation
 
 This example only examines direct children. A visitor can walk deeper when headings inside containers belong in your outline. Try the [shell comment example](/docs/get-started/quickstart/) to see how a code fence affects the menu.

@@ -90,6 +90,8 @@ plugins your documents rely on.
 [extract a section without stopping at a hash inside code](https://lbliii.github.io/patitas/use-cases/outline/#extract-a-markdown-section-between-headings).
 [Trace formatting problems in published docs](https://lbliii.github.io/lbliii/python-docs-troubleshooting/).
 
+[Explore the Markdown syntax tree](https://lbliii.github.io/lbliii/markdown-ast-explorer/) · [Download the Python example](https://lbliii.github.io/lbliii/assets/labs/patitas.zip) · [Python 3.14 free-threading benchmark](https://lbliii.github.io/lbliii/python-free-threading/)
+
 ## Choose a Markdown profile
 
 By default, Patitas adds heading IDs and recognizes directives and roles.
