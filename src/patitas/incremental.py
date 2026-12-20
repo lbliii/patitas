@@ -29,7 +29,17 @@ from dataclasses import fields, replace
 from typing import TYPE_CHECKING
 
 from patitas.location import SourceLocation
-from patitas.nodes import Block, BlockQuote, Document, FencedCode, Heading, Node, Paragraph
+from patitas.nodes import (
+    Block,
+    BlockQuote,
+    Directive,
+    Document,
+    FencedCode,
+    Heading,
+    Node,
+    Paragraph,
+    Text,
+)
 
 if TYPE_CHECKING:
     from patitas.config import _ParseSettings
@@ -136,7 +146,9 @@ def _parse_incremental(
     delta = new_length - (edit_end - edit_start)
     if (
         previous._settings != settings
-        or settings.custom_registry
+        # Equal flags cannot distinguish two registries with different handlers.
+        # Only the same Markdown instance retains this exact settings object.
+        or (settings.custom_registry and previous._settings is not settings)
         or previous.location.source_file != source_file
         or not 0 <= edit_start <= edit_end <= previous.location.end_offset
         or new_length < 0
@@ -156,15 +168,17 @@ def _parse_incremental(
     following = old_blocks[first + 1] if first + 1 < len(old_blocks) else None
     end = following.location.offset + delta if following else len(new_source)
     if (
-        not _can_splice(block)
-        or not start <= edit_start <= edit_end <= end - delta
+        not start <= edit_start <= edit_end <= end - delta
         or (start and new_source[start - 2 : start] != "\n\n")
         or (following and new_source[end - 2 : end] != "\n\n")
         or "\n" in new_source[edit_start : edit_start + new_length]
-        or "]:" in new_source
-        or ":::" in new_source
-        or "{#" in new_source
     ):
+        return parse_source(new_source)
+
+    if settings.custom_registry:
+        if not _isolated_text_edit(block, new_source, edit_start, edit_end, new_length):
+            return parse_source(new_source)
+    elif not _can_splice(block) or "]:" in new_source or ":::" in new_source or "{#" in new_source:
         return parse_source(new_source)
 
     # A nested subparser can report locations relative to its own buffer.
@@ -210,7 +224,7 @@ def _parse_incremental(
     if (
         len(parsed.children) != 1
         or type(parsed.children[0]) is not type(block)
-        or not _can_splice(parsed.children[0])
+        or (not settings.custom_registry and not _can_splice(parsed.children[0]))
     ):
         return parse_source(new_source)
 
@@ -220,6 +234,40 @@ def _parse_incremental(
         location=SourceLocation(1, 1, 0, len(new_source), source_file=source_file),
         children=(*old_blocks[:first], replacement, *after),
         _settings=settings,
+    )
+
+
+def _isolated_text_edit(block: Block, source: str, start: int, end: int, length: int) -> bool:
+    """Allow prose edits without changing a custom directive's boundaries.
+
+    Only a single, literal line can prove the old text and its exact span
+    without retaining the previous source. Reparse the enclosing block with
+    the registry, never a directive body detached from its handler.
+    """
+    if isinstance(block, Directive):
+        if (
+            block.raw_content is not None
+            or len(block.children) != 1
+            or block.children[0].location.offset != block.location.end_offset
+            or not source.startswith(":::{", block.location.offset)
+        ):
+            return False
+        block = block.children[0]
+    if not isinstance(block, Paragraph) or len(block.children) != 1:
+        return False
+    text = block.children[0]
+    if not isinstance(text, Text) or text.location != block.location:
+        return False
+    old = text.content
+    offset = block.location.offset
+    if not offset <= start <= end <= offset + len(old):
+        return False
+    new = source[offset : offset + len(old) + length - (end - start)]
+    return (
+        new == old[: start - offset] + source[start : start + length] + old[end - offset :]
+        and old[:1].isalpha()
+        and new[:1].isalpha()
+        and all(c.isalnum() or c in " ,.!?-'\u2019:" for c in old + new)
     )
 
 
