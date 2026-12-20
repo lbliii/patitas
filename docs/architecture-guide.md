@@ -28,6 +28,9 @@ uv pip check --python "$publisher/bin/python"
 "$publisher/bin/fura" --app-root site serve
 ```
 
+When changing the homepage banner, preview it at 390, 1650, 2048 and 2560 CSS pixels wide.
+Keep `Markdown,` together on the first line and `unfolded.` on the second, clear of the artwork.
+
 Stop the preview and run the following from the same shell for a static build.
 A fresh directory keeps prior exports out of the artifact.
 
