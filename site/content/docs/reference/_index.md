@@ -1,6 +1,6 @@
 ---
 title: Reference
-description: API reference for parsing Markdown, rendering HTML, and working with Patitas AST nodes
+description: Find Python functions, parser settings and fields on Markdown nodes.
 draft: false
 weight: 50
 lang: en
@@ -22,22 +22,13 @@ icon: bookmark
 
 # Reference
 
-Technical reference documentation for Patitas parsing, rendering, and AST node APIs.
+| Task | Python API |
+| --- | --- |
+| Render a string | [Markdown](./api/#markdown) |
+| Choose CommonMark or enable extensions | [Syntax profiles](./api/#syntax-profiles) |
+| Inspect a document | [parse](./api/#parse), [node fields](./nodes/), [extract_text](./api/#extract_text) |
+| Render a tree | [render](./api/#render), [sanitize](./api/#sanitize), [render_llm](./api/#render_llm) |
+| Read a notebook | [parse_notebook](./api/#parse_notebook) |
+| Reuse work across edits | [Incremental parsing](./api/#edit-a-document), [parse cache](./api/#parse-cache), [serialization](./api/#serialization-api) |
 
-:::{cards}
-:columns: 2
-:gap: medium
-
-:::{card} API
-:icon: code
-:link: ./api
-:description: Functions, classes, and modules
-:::{/card}
-
-:::{card} Nodes
-:icon: git-branch
-:link: ./nodes
-:description: AST node types and structure
-:::{/card}
-
-:::{/cards}
+Browse the [API guide](./api/) for examples or the [generated reference](https://lbliii.github.io/patitas/api/) for individual modules and signatures.

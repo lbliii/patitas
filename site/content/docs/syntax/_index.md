@@ -1,6 +1,6 @@
 ---
 title: Syntax
-description: CommonMark and Markdown syntax reference for the Patitas Python Markdown parser
+description: Write Markdown headings, paragraphs, links, lists and code blocks.
 draft: false
 weight: 20
 lang: en
@@ -23,38 +23,16 @@ icon: code
 
 # Syntax
 
-Complete Markdown and CommonMark syntax reference for Patitas.
-
-Patitas implements the [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/) specification with extensions for directives and roles.
+Start a line with `##` and a space to make a second-level heading. Put the same
+characters between backticks and they appear as code.
 
 ## Sections
 
-:::{cards}
-:columns: 2
-:gap: medium
+- [Blocks](./blocks/) group lines into headings, paragraphs, lists and quotes.
+- [Inline syntax](./inline/) marks words for emphasis or displays them as code.
+- [Links](./links/) point to pages, sections and images.
+- [Code](./code/) covers fences, indentation and optional highlighting.
 
-:::{card} Inline
-:icon: type
-:link: ./inline
-:description: Emphasis, strong, code, links
-:::{/card}
-
-:::{card} Blocks
-:icon: layout
-:link: ./blocks
-:description: Paragraphs, headings, lists, quotes
-:::{/card}
-
-:::{card} Links
-:icon: link
-:link: ./links
-:description: Inline links, reference links, autolinks
-:::{/card}
-
-:::{card} Code
-:icon: terminal
-:link: ./code
-:description: Inline code, fenced blocks, indented
-:::{/card}
-
-:::{/cards}
+Use `Markdown(profile="commonmark")` for [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/).
+The [default profile](/product/profiles/) adds heading IDs, [directives](../directives/)
+and roles. For tables and strikethrough, [enable plugins](../extending/plugins/).

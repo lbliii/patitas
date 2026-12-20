@@ -23,11 +23,25 @@ icon: layers
 
 # Directives
 
-MyST-style directive extensions for enhanced Markdown, documentation sites, and custom
-content pipelines.
+A directive gives a block of Markdown a job. Here `note` turns a paragraph
+into a callout. The default parser recognizes the MyST-style fence.
 
-Built-in directives ship with Patitas. Choose `Markdown(profile="patitas")`
-for [compact cards, steps and tabs](./compact).
+```python
+from patitas import Markdown
+
+md = Markdown()
+print(md(":::{note}\nRead **this**.\n:::"), end="")
+```
+
+```html
+<div class="admonition note">
+  <p class="admonition-title">Note</p>
+<p>Read <strong>this</strong>.</p>
+</div>
+```
+
+Choose `Markdown(profile="patitas")` for [compact cards, steps and tabs](./compact).
+Strict CommonMark treats directive markers as ordinary text.
 
 ## Syntax
 

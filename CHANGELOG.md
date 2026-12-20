@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   can refresh a single top-level code fence after a letter substitution
   or reparse one paragraph after a correction within a word.
 
+### Documentation
+
+- Compare a paragraph with a heading in the homepage preview and basic Python
+  examples, then build a menu that skips shell comments.
+
 ### Fixed
 
 - Keep reference definitions inside quoted code fences literal so they cannot

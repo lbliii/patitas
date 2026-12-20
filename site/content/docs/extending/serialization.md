@@ -23,8 +23,9 @@ icon: database
 
 # Serialization
 
-Convert Patitas AST nodes to/from JSON-compatible dicts and strings. Output is
-deterministic (sorted keys) for cache-key stability.
+Save a parsed document as a dictionary or JSON. Keep the original Markdown
+with it for fenced code. After loading a tree, supply the profile and plugins
+again. JSON stores syntax nodes only.
 
 ## Quick Start
 
@@ -61,13 +62,13 @@ Two approaches:
 
 ### Parse Cache (content-addressed)
 
-Use the built-in parse cache for content-addressed caching. Key is
-`(content_hash, config_hash)`; no path needed. Ideal for incremental builds,
-undo/revert, and duplicate content:
+The cache uses `(content_hash, config_hash)` to reuse a parse when you undo
+an edit. Keep `DictParseCache` local to one worker or use a synchronized cache.
 
 ```python
 from patitas import parse, DictParseCache
 
+source = "# Release notes"
 cache = DictParseCache()
 doc = parse(source, cache=cache)
 # Same source hits cache; different config produces different entry
@@ -97,8 +98,8 @@ def get_or_parse(cache: dict, source: str, cache_key: str):
     return doc, html
 ```
 
-Deterministic output means the same source always produces the same dict, so
-cache keys are stable.
+Include the source version and parser and renderer settings in `cache_key`.
+A path alone can return stale HTML after an edit.
 
 ## Wire Transfer
 
@@ -110,7 +111,7 @@ import json
 from patitas import parse, to_dict, from_dict
 
 # Server: serialize to JSON
-doc = parse(markdown_source)
+doc = parse("# Release notes")
 payload = json.dumps(to_dict(doc))
 
 # Client: deserialize

@@ -1,6 +1,6 @@
 ---
 title: API Reference
-description: Functions, classes, and modules
+description: Render HTML, inspect Markdown, sanitize a document or reuse a parse.
 draft: false
 weight: 10
 lang: en
@@ -28,26 +28,26 @@ icon: code
 
 # API Reference
 
-Core API for parsing and rendering Markdown.
+Use [Markdown](#markdown) for HTML in one call. For a menu or link checker,
+[parse](#parse) the source, read the [nodes](../nodes/) and [render](#render)
+the same document. Keep the original source for fenced code.
+
+**Raw HTML and URLs pass through by default.** [Sanitize](#sanitize)
+untrusted input before rendering it for the web.
 
 ## Public API Boundary
 
-The stable integration surface is the top-level `patitas` package. Prefer imports like:
+Import public names from `patitas`.
 
 ```python
 from patitas import Markdown, parse, render, Document, Heading
 ```
 
-Names exported from `patitas.__init__` are treated as downstream contracts. That includes
-the parser facade, AST node types, source locations, parse cache helpers, visitor/diff
-helpers, serialization helpers, sanitization helpers, directive registry builders, and
-renderer protocols documented on this page.
-
-Subpackages such as `patitas.lexer`, `patitas.parser`, `patitas.parsing`,
-`patitas.renderers.html`, and implementation modules under `patitas.directives`,
-`patitas.roles`, or `patitas.plugins` may still be useful for advanced users, but they are
-not the preferred compatibility boundary before 1.0. If an integration needs an internal
-module, open an issue so the missing public contract can be promoted intentionally.
+The top-level exports cover nodes, source locations, caches, visitors,
+diffs, serialization, sanitization, registry builders and renderer protocols.
+See the [generated reference](https://lbliii.github.io/patitas/api/) for signatures. Internal parser, lexer,
+renderer and extension modules can change before 1.0. If you need an internal
+name, [request a public export](https://github.com/lbliii/patitas/issues).
 
 ## Syntax profiles
 
@@ -65,55 +65,15 @@ its built-ins, even if empty. An empty plugin list leaves built-in handlers
 enabled outside strict mode. Both profiles preserve raw HTML. Sanitize
 untrusted content separately.
 
-Outside strict CommonMark, the default renderer gives a symbol-only heading
-such as `## 🐾` the anchor `section`. If a previous heading already uses that
-ID, the renderer picks the next available suffix, such as `section-1`.
-Empty headings keep their existing IDs. Explicit IDs and custom slugifiers
-still take precedence.
-
-With `Markdown(plugins=["footnotes"])`, each referenced note appears once
-in first-reference order. Its backlinks include references from other notes.
-
-A code fence in a list item ends when a nonblank line leaves the item,
-even if the closing fence is missing. For example, the final link here
-resolves to `/guide` and stays outside the code block.
-
-````markdown
-1. Run the command
-
-   ```sh
-   echo hello
-
-Read [the guide][guide].
-
-[guide]: /guide
-````
-
-Reference labels, destinations and titles can contain pipes. For example,
-`[Guide][a|b]` resolves through `[a|b]: /one|two "A | B"`. The AST keeps
-`/one|two` as the destination and the HTML renderer emits `/one%7Ctwo`.
-
-A definition in a block quote can resolve links across the document.
-Inside a quoted code fence, it remains example text. In this example,
-`[Guide]` resolves to `/guide` even though the sample definition comes first.
-
-````markdown
-> ```md
-> [Guide]: /example
-> ```
-
-[Guide]
-
-[Guide]: /guide
-````
+See [plugins](../../extending/plugins/) for tables, strikethrough and footnotes.
 
 ## High-Level API
 
 ### parse()
 
-Parse Markdown source into a typed AST.
+Parse Markdown into a typed abstract syntax tree (AST).
 
-```python
+```text
 def parse(
     source: str,
     *,
@@ -153,7 +113,7 @@ doc2 = parse("# Hello", cache=cache)  # Cache hit, no re-parse
 
 Render a Patitas AST to HTML.
 
-```python
+```text
 def render(
     doc: Document,
     *,
@@ -167,7 +127,7 @@ def render(
 
 **Parameters:**
 - `doc`: Document AST to render
-- `source`: Original Markdown source for zero-copy extraction
+- `source`: Original Markdown string, needed to recover fenced code
 - `highlight`: Enable syntax highlighting for code blocks
 - `directive_registry`: Custom directive registry for rendering
 
@@ -190,13 +150,13 @@ labels for code (`[code:lang]`), math (`[math] ... [/math]`), images (`[image: a
 Skips HtmlBlock and HtmlInline for safety. Useful for RAG retrieval, context windows,
 and model input.
 
-```python
+```text
 def render_llm(doc: Document, *, source: str = "") -> str
 ```
 
 **Parameters:**
 - `doc`: Document AST to render
-- `source`: Original Markdown source for FencedCode zero-copy extraction
+- `source`: Original Markdown string, needed to recover fenced code
 
 **Returns:** Structured plain text string
 
@@ -218,13 +178,13 @@ See [LLM Safety](/docs/extending/llm-safety/) for the full parse → sanitize �
 Extract plain text from any AST node. Skips HtmlBlock and HtmlInline. Used for heading
 slugs, excerpts, and LLM pipelines.
 
-```python
+```text
 def extract_text(node: Node, *, source: str = "") -> str
 ```
 
 **Parameters:**
 - `node`: Any AST node (block or inline)
-- `source`: Original source (required for FencedCode zero-copy; use `""` if unavailable)
+- `source`: Original Markdown string, needed to recover fenced code
 
 **Returns:** Concatenated plain text from the node and its descendants
 
@@ -242,7 +202,7 @@ extract_text(doc.children[0])  # 'Hello World'
 Structurally correct excerpt extraction that stops at block boundaries. Avoids mid-markdown
 truncation and properly handles headings, paragraphs, and lists.
 
-```python
+```text
 def extract_excerpt(
     ast: Document | Sequence[Block],
     source: str = "",
@@ -283,7 +243,7 @@ extract_meta_description(doc, source)               # ~160 chars for meta tags
 Apply a composable sanitization policy to strip unsafe content before LLM consumption or
 web rendering. Policies compose via the `|` operator.
 
-```python
+```text
 def sanitize(doc: Document, *, policy: Policy | Callable[[Document], Document]) -> Document
 ```
 
@@ -294,9 +254,13 @@ def sanitize(doc: Document, *, policy: Policy | Callable[[Document], Document]) 
 **Returns:** Sanitized document (immutable; original unchanged)
 
 **Pre-built policies** (from `patitas.sanitize`):
-- `llm_safe` — Strip HTML, dangerous URLs (javascript:, data:, vbscript:), zero-width/bidi chars (Trojan Source mitigation). Use for LLM context.
+- `llm_safe` — Remove raw HTML nodes, filter URL schemes and strip selected invisible and bidirectional characters from text.
 - `web_safe` — Alias for `llm_safe`. Same policy for web display of untrusted content.
 - `strict` — llm_safe + strip images (replace with alt text) + strip raw code blocks
+
+The built-in URL policy allows `https`, `http` and `mailto` as well as
+links without a scheme, including `//host/path`. It does not restrict
+destinations to your site. Review any HTML produced by custom handlers.
 
 **Composable policies:** `strip_html`, `strip_html_comments`, `strip_dangerous_urls`,
 `normalize_unicode`, `strip_images`, `strip_raw_code`. Use `allow_url_schemes(*schemes)` for
@@ -306,13 +270,13 @@ custom URL filtering.
 
 ```python
 from patitas import parse, sanitize
-from patitas.sanitize import llm_safe, strip_html, strip_dangerous_urls
+from patitas.sanitize import llm_safe, strip_html, allow_url_schemes
 
 doc = parse("# Title\n\n<script>alert(1)</script>\n\n[link](javascript:void(0))")
 clean = sanitize(doc, policy=llm_safe)
 
 # Custom policy
-custom = strip_html | strip_dangerous_urls
+custom = strip_html | allow_url_schemes("https")
 clean = sanitize(doc, policy=custom)
 ```
 
@@ -320,9 +284,9 @@ See [LLM Safety](/docs/extending/llm-safety/) for the full pipeline.
 
 ### parse_notebook()
 
-Parse a Jupyter notebook (`.ipynb`) to Markdown content and metadata. Zero dependencies — uses stdlib `json` only. Supports nbformat 4 and 5.
+Parse a Jupyter notebook (`.ipynb`) to Markdown content and metadata. The converter uses Python’s `json` module without Jupyter. Supports nbformat 4 and 5.
 
-```python
+```text
 def parse_notebook(
     content: str,
     source_path: Path | str | None = None,
@@ -342,13 +306,14 @@ def parse_notebook(
 - `json.JSONDecodeError`: If content is not valid JSON
 - `ValueError`: If nbformat is 3 or older
 
-**Example:**
+Run this from the repository root to read the [sample notebook](https://github.com/lbliii/patitas/blob/main/examples/notebooks/sample-notebook.ipynb).
 
 ```python
 from patitas import parse_notebook
 
-with open("demo.ipynb") as f:
-    content, metadata = parse_notebook(f.read(), "demo.ipynb")
+path = "examples/notebooks/sample-notebook.ipynb"
+with open(path, encoding="utf-8") as f:
+    content, metadata = parse_notebook(f.read(), path)
 
 # content: Markdown string ready for parse() or render
 # metadata: title, type, notebook{kernel_name, cell_count}, etc.
@@ -361,7 +326,7 @@ Used by [Bengal](https://github.com/lbliii/bengal) for native notebook rendering
 
 High-level processor combining parsing and rendering.
 
-```python
+```text
 class Markdown:
     def __init__(
         self,
@@ -416,6 +381,8 @@ and plugins explicitly. Unknown or changed settings force a full parse.
 
 ### HTML previews
 
+**Unreleased.** The [preview example](https://github.com/lbliii/patitas/blob/main/examples/incremental/preview.py) requires the development version on `main`.
+
 `Markdown.preview(source, source_file=None)` returns an immutable `Preview`.
 Apply edits using Python string offsets in its current source. The end
 offset is exclusive. Invalid ranges raise `ValueError`.
@@ -462,7 +429,7 @@ replace path-based snapshot caches in consumers like Bengal.
 
 ### ParseCache protocol
 
-```python
+```text
 class ParseCache(Protocol):
     def get(self, content_hash: str, config_hash: str) -> Document | None: ...
     def put(self, content_hash: str, config_hash: str, doc: Document) -> None: ...
@@ -549,7 +516,7 @@ See [Serialization](/docs/extending/serialization/) for caching and wire-transfe
 
 ## Configuration API
 
-Thread-local configuration for advanced use cases.
+Use a context manager to scope parser settings to the current context.
 
 ### ParseConfig
 
@@ -605,7 +572,7 @@ with parse_config_context(ParseConfig(tables_enabled=True)):
 ### get/set/reset functions
 
 ```python
-from patitas import get_parse_config, set_parse_config, reset_parse_config
+from patitas import ParseConfig, get_parse_config, set_parse_config, reset_parse_config
 
 # Get current config
 config = get_parse_config()
@@ -621,19 +588,21 @@ reset_parse_config()
 
 ### Parser
 
-The Markdown parser. Configuration is read from ContextVar.
+`Parser.parse()` reads the current configuration and returns a tuple of blocks.
+Use the top-level [parse](#parse) function for a `Document`.
 
 ```python
 from patitas import Parser, parse_config_context, ParseConfig
 
 # Simple usage (uses default config)
+source = "# Release notes"
 parser = Parser(source, source_file="example.md")
-doc = parser.parse()
+blocks = parser.parse()
 
 # With custom config
 with parse_config_context(ParseConfig(tables_enabled=True)):
     parser = Parser(source)
-    doc = parser.parse()
+    blocks = parser.parse()
 ```
 
 ### Lexer
@@ -641,10 +610,11 @@ with parse_config_context(ParseConfig(tables_enabled=True)):
 The state-machine lexer.
 
 ```python
-from patitas.lexer import Lexer
+from patitas import Lexer
 
+source = "# Release notes"
 lexer = Lexer(source)
-tokens = list(lexer)
+tokens = list(lexer.tokenize())
 ```
 
 ### HtmlRenderer
@@ -652,8 +622,11 @@ tokens = list(lexer)
 The HTML renderer.
 
 ```python
+from patitas import parse
 from patitas.renderers.html import HtmlRenderer
 
+source = "# Release notes"
+doc = parse(source)
 renderer = HtmlRenderer(source=source)
 html = renderer.render(doc)
 ```
@@ -663,8 +636,11 @@ html = renderer.render(doc)
 The LLM-optimized renderer. Outputs structured plain text for model consumption.
 
 ```python
+from patitas import parse
 from patitas.renderers.llm import LlmRenderer
 
+source = "# Release notes"
+doc = parse(source)
 renderer = LlmRenderer(source=source)
 text = renderer.render(doc)
 ```
@@ -677,10 +653,13 @@ Set the global syntax highlighter. Accepts a `Highlighter` protocol implementati
 simple callable `(code: str, language: str) -> str`.
 
 ```python
+from html import escape
 from patitas.highlighting import set_highlighter
 
-# Simple callable
-set_highlighter(lambda code, lang: f"<pre><code class='{lang}'>{code}</code></pre>")
+def code_block(code, language):
+    return f"<pre><code>{escape(code)}</code></pre>"
+
+set_highlighter(code_block)
 # Or pass None to clear
 set_highlighter(None)
 ```
@@ -692,7 +671,55 @@ Set the global icon resolver. Takes a callable `(name: str) -> str | None`.
 ```python
 from patitas.icons import set_icon_resolver
 
-set_icon_resolver(lambda name: f"<span class='icon-{name}'></span>")
+icons = {"info": '<span class="icon-info"></span>'}
+set_icon_resolver(icons.get)
 # Or pass None to clear
 set_icon_resolver(None)
 ```
+
+## Unreleased changes
+
+These examples describe fixes on `main` after 0.6.0. The [changelog](https://github.com/lbliii/patitas/blob/main/CHANGELOG.md)
+also covers source locations and reference scanning.
+
+Outside strict CommonMark, the default renderer gives a symbol-only heading
+such as `## 🐾` the anchor `section`. If a previous heading already uses that
+ID, the renderer picks the next available suffix, such as `section-1`.
+Empty headings keep their existing IDs. Explicit IDs and custom slugifiers
+still take precedence.
+
+With `Markdown(plugins=["footnotes"])`, each referenced note appears once
+in first-reference order. Its backlinks include references from other notes.
+
+A code fence in a list item ends when a nonblank line leaves the item,
+even if the closing fence is missing. For example, the final link here
+resolves to `/guide` and stays outside the code block.
+
+````markdown
+1. Run the command
+
+   ```sh
+   echo hello
+
+Read [the guide][guide].
+
+[guide]: /guide
+````
+
+Reference labels, destinations and titles can contain pipes. For example,
+`[Guide][a|b]` resolves through `[a|b]: /one|two "A | B"`. The AST keeps
+`/one|two` as the destination and the HTML renderer emits `/one%7Ctwo`.
+
+A definition in a block quote can resolve links across the document.
+Inside a quoted code fence, it remains example text. In this example,
+`[Guide]` resolves to `/guide` even though the sample definition comes first.
+
+````markdown
+> ```md
+> [Guide]: /example
+> ```
+
+[Guide]
+
+[Guide]: /guide
+````

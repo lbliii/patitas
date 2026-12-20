@@ -14,12 +14,22 @@ weight: 11
 - [Install](/docs/get-started/installation/)
   Choose your environment.
 - [Quickstart](/docs/get-started/quickstart/)
-  Parse your first document.
+  Build a menu from headings.
 :::
 ```
 
 ## Check both views
 
-Read the bullet labels in the source. Preview with the Patitas profile and a host that supports these directives. Follow both links and check that each description appears with the correct card. For readers without directive support, prepare a [portable copy](/use-cases/portable/).
+Save the example as `guide.md`. Run this from the same directory to see the HTML.
+
+```python
+from pathlib import Path
+from patitas import Markdown
+
+source = Path("guide.md").read_text(encoding="utf-8")
+print(Markdown(profile="patitas")(source))
+```
+
+Preview the guide on a host that supports these directives and serves the linked pages. Follow both links and check that each description appears with the correct card. For readers without directive support, prepare a [portable copy](/use-cases/portable/).
 
 [Explore cards, steps and tabs](/docs/directives/compact/)

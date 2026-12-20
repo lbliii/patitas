@@ -57,7 +57,7 @@ uv sync --group dev
 
 ## Optional Extras
 
-Built-in directives ship with Patitas. To highlight code blocks with Rosettes, install the syntax extra.
+Built-in directives ship with Patitas. For [syntax highlighting](/docs/syntax/code/#syntax-highlighting), install Rosettes with the syntax extra and set `Markdown(highlight=True)`.
 
 ```bash
 python -m pip install 'patitas[syntax]'

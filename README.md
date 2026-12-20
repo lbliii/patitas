@@ -1,15 +1,7 @@
 # [![Patitas — Markdown, unfolded.](https://raw.githubusercontent.com/lbliii/patitas/main/docs/assets/patitas.jpg)](https://lbliii.github.io/patitas/)
 
-**Parse Markdown once. Build a menu, check links and render the page.**
-
-Patitas is a pure-Python Markdown parser for Python 3.14+. It gives you a
-typed, immutable tree of headings, paragraphs, links and code blocks.
-It runs on standard and free-threaded Python.
-
-[Furatena’s documentation renderer](https://github.com/lbliii/furatena/blob/main/src/furatena/catalog/render.py)
-uses that tree to collect headings and links for its catalog and render HTML.
-Install `patitas[syntax]` to add [Rosettes](https://github.com/lbliii/rosettes)
-highlighting for fenced code blocks.
+Patitas turns Markdown into HTML in pure Python. It runs on Python 3.14+
+including free-threaded builds.
 
 [Quickstart](https://lbliii.github.io/patitas/docs/get-started/quickstart/) ·
 [API reference](https://lbliii.github.io/patitas/docs/reference/api/) ·
@@ -20,10 +12,40 @@ highlighting for fenced code blocks.
 python -m pip install patitas
 ```
 
+```python
+from patitas import Markdown
+
+md = Markdown()
+source = "# Release notes\n\nInstall"
+print(md(source), end="")
+```
+
+```html
+<h1 id="release-notes">Release notes</h1>
+<p>Install</p>
+```
+
+Add `##` and a space before `Install` and run it again.
+
+```python
+source = "# Release notes\n\n## Install"
+print(md(source), end="")
+```
+
+```html
+<h1 id="release-notes">Release notes</h1>
+<h2 id="install">Install</h2>
+```
+
+The paragraph becomes a heading. Readers can now link straight to `#install`.
+
+The default renderer preserves raw HTML and URLs. For comments or other
+user submissions, [sanitize the document](#rendering-user-submissions) before rendering.
+
 ## One document, two views
 
-Build a menu for a release page. Read the level and text of each heading,
-then render the page from the same tree.
+Which lines belong in a menu? `parse()` returns a typed, immutable tree.
+Pick out the headings, then render the same document.
 
 ```python
 from patitas import Heading, extract_text, parse, render
@@ -50,8 +72,9 @@ in the [quickstart](https://lbliii.github.io/patitas/docs/get-started/quickstart
 
 ## When to choose Patitas
 
-Choose Patitas when the same document feeds several tools. A link checker,
-menu builder and HTML renderer can all read the same immutable tree.
+A single parse can serve a menu builder, a link checker and an HTML renderer.
+[Furatena’s documentation renderer](https://github.com/lbliii/furatena/blob/main/src/furatena/catalog/render.py)
+uses the tree to collect headings and links for its catalog and render HTML.
 
 | Coming from | What changes in Patitas |
 | --- | --- |
@@ -63,8 +86,7 @@ plugins your documents rely on.
 
 ## Choose a Markdown profile
 
-For HTML in one call, use `Markdown()`. By default, Patitas adds heading IDs
-and recognizes directives and roles.
+By default, Patitas adds heading IDs and recognizes directives and roles.
 
 ```python
 from patitas import Markdown
@@ -117,8 +139,9 @@ python -m patitas.export guide.md --format pmd -o guide.pmd
 
 ## Where to go next
 
+- Install `patitas[syntax]` and set `Markdown(highlight=True)` for [syntax highlighting](https://lbliii.github.io/patitas/docs/syntax/code/#syntax-highlighting).
 - [Walk and transform the tree](https://lbliii.github.io/patitas/docs/extending/ast-processing/) to collect links or change headings.
-- [Refresh an HTML preview](https://github.com/lbliii/patitas/blob/main/examples/incremental/preview.py) after editing a paragraph or fenced code with `Markdown.preview()` and `Preview.edit()`.
+- **Unreleased** · [Refresh an HTML preview](https://github.com/lbliii/patitas/blob/main/examples/incremental/preview.py) after editing a paragraph or fenced code with `Markdown.preview()` and `Preview.edit()`.
 - [Update a document after an edit](https://github.com/lbliii/patitas/blob/main/examples/incremental/edit_simulation.py) and compare the result with a full parse.
 - [Prepare Markdown for an LLM](https://lbliii.github.io/patitas/docs/extending/llm-safety/) with a separate output policy.
 
@@ -128,6 +151,6 @@ python -m patitas.export guide.md --format pmd -o guide.pmd
 
 ## Verify Markdown changes with a coding agent
 
-[Patitas Verify](plugins/patitas-verify/) adds opt-in content and CommonMark
+[Patitas Verify](https://github.com/lbliii/patitas/tree/main/plugins/patitas-verify/) adds opt-in content and CommonMark
 fixture checks to Claude Code and Codex. It uses the Patitas you installed
 and doesn't edit your files.
