@@ -1,10 +1,14 @@
 ---
 title: "Extract Markdown headings in Python with Patitas"
-description: "Turn a Markdown document into a nested outline with typed heading nodes. See how links, inline code and fenced examples affect the result."
+description: "Build an outline and extract a Markdown section in Python. Preserve links, code fences and subsections while ignoring headings inside code."
 layout: page
 type: doc
 weight: 10
 ---
+
+Suppose you publish a handbook and want to reuse its installation
+instructions in a README. First build a menu of the real headings. Then
+use those same headings to find the lines worth copying.
 
 ## Inspect top-level blocks
 
@@ -50,6 +54,69 @@ Missing level 2
 
 The link and inline code contribute readable text. The comment belongs
 to the code block and never becomes a navigation entry.
+
+## Extract a Markdown section between headings
+
+You want **Install** and everything under it, down to the line before
+**Run**. Splitting on `## ` cuts the example in half because a shell
+comment looks like the start of another section.
+
+```text
+# Handbook
+├── ## Install          ← start copying here
+│   ├── shell example   ← keep the comment inside the fence
+│   └── ### Linux       ← keep the whole subsection
+└── ## Run              ← stop before this line
+```
+
+Use the parsed headings to find the boundaries. Copy the original lines
+so the README keeps the link destination, whitespace and code fence.
+
+```python
+from patitas import Heading, extract_text, parse
+
+
+def section(source: str, title: str) -> str:
+    lines = source.splitlines(keepends=True)
+    headings = [n for n in parse(source).children if isinstance(n, Heading)]
+    for i, heading in enumerate(headings):
+        if heading.level == 2 and extract_text(heading) == title:
+            start = heading.location.lineno - 1
+            for following in headings[i + 1:]:
+                if following.level <= heading.level:
+                    return "".join(lines[start:following.location.lineno - 1])
+            return "".join(lines[start:])
+    raise KeyError(title)
+
+
+source = """# Handbook
+
+## Install
+
+~~~sh
+## Use a fresh environment
+python -m venv .venv
+~~~
+
+### Linux
+
+See [activation steps](/linux/).
+
+## Run
+"""
+print(section(source, "Install"), end="")
+```
+
+The result starts at `## Install` and ends just after the Linux link.
+The [fenced code block](https://spec.commonmark.org/0.31.2/#fenced-code-blocks)
+stays intact. Heading line numbers start at one, so subtract one for
+Python’s list indices.
+
+This function takes the first matching level-two heading, including an
+[underlined heading](https://spec.commonmark.org/0.31.2/#setext-headings).
+It stops at the next level one or two, or at the end of the file.
+A missing title raises `KeyError` so a renamed section can’t silently
+leave the README empty.
 
 ## Decide what belongs in navigation
 

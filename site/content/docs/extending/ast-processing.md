@@ -25,6 +25,9 @@ icon: tree
 A menu built from `doc.children` skips headings inside quotes. Use `BaseVisitor`
 to find them, or `transform()` to change the heading levels in a new tree.
 
+If you need the original Markdown, use heading line numbers to
+[copy a section with its code examples intact](/use-cases/outline/#extract-a-markdown-section-between-headings).
+
 ## BaseVisitor
 
 A visitor walks the AST and dispatches to typed `visit_*` methods. Override
