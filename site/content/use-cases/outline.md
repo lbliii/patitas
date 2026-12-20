@@ -61,7 +61,7 @@ You want **Install** and everything under it, down to the line before
 **Run**. Splitting on `## ` cuts the example in half because a shell
 comment looks like the start of another section.
 
-```text
+```
 # Handbook
 ├── ## Install          ← start copying here
 │   ├── shell example   ← keep the comment inside the fence
@@ -104,7 +104,20 @@ See [activation steps](/linux/).
 
 ## Run
 """
-print(section(source, "Install"), end="")
+print(section(source, "Install").rstrip())
+```
+
+```text
+## Install
+
+~~~sh
+## Use a fresh environment
+python -m venv .venv
+~~~
+
+### Linux
+
+See [activation steps](/linux/).
 ```
 
 The result starts at `## Install` and ends just after the Linux link.
