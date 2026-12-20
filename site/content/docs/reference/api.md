@@ -89,6 +89,10 @@ Read [the guide][guide].
 [guide]: /guide
 ````
 
+Reference labels, destinations and titles can contain pipes. For example,
+`[Guide][a|b]` resolves through `[a|b]: /one|two "A | B"`. The AST keeps
+`/one|two` as the destination and the HTML renderer emits `/one%7Ctwo`.
+
 ## High-Level API
 
 ### parse()

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Preserve pipes in reference labels, destinations and titles for links and images.
 - Give nonempty symbol-only headings a default `section` anchor. Empty headings
   retain their existing IDs, and strict CommonMark still omits heading IDs.
 - Keep following paragraphs and reference links outside list code fences when

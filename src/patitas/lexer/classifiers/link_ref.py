@@ -60,11 +60,28 @@ class LinkRefClassifierMixin:
 
         Returns:
             LINK_REFERENCE_DEF token if valid, None otherwise.
-            Token value format: label|url|title (pipe-separated)
+            Token value format: label|url|title. Fields can contain pipes.
+            Use the source scan to disambiguate such definitions.
         """
         if not first_line_content.startswith("["):
             return None
 
+        fields = self._scan_reference(line_start)
+        if fields is None:
+            return None
+        label_content, url, title, line_end = fields
+
+        # The block scanner has already consumed the first line and its newline.
+        # Only multiline definitions can advance the cursor further.
+        if line_end > self._pos:
+            self._commit_to(line_end)
+
+        # Value format: label|url|title
+        value = f"{label_content}|{url}|{title}"
+        return self._make_token(TokenType.LINK_REFERENCE_DEF, value, line_start, line_indent=indent)
+
+    def _scan_reference(self, line_start: int) -> tuple[str, str, str, int] | None:
+        """Read the fields and final line end without advancing the lexer."""
         label_content, next_pos, success = self._parse_label_multiline(line_start)
         if not success or not label_content:
             return None
@@ -106,14 +123,7 @@ class LinkRefClassifierMixin:
             if trailing.strip():
                 return None
 
-        # The block scanner has already consumed the first line and its newline.
-        # Only multiline definitions can advance the cursor further.
-        if line_end > self._pos:
-            self._commit_to(line_end)
-
-        # Value format: label|url|title
-        value = f"{label_content}|{url}|{title}"
-        return self._make_token(TokenType.LINK_REFERENCE_DEF, value, line_start, line_indent=indent)
+        return label_content, url, title, line_end
 
     def _parse_label_multiline(self, line_start: int) -> tuple[str, int, bool]:
         """Parse link label, possibly spanning multiple lines."""

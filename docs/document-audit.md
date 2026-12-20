@@ -72,6 +72,16 @@ python benchmarks/audit_documents.py --stress "$DD" "$K8S" \
   "$DD/mcp_server/tools.md" "$K8S/docs/reference/instrumentation/metrics.md"
 ```
 
+## Reference fidelity follow-up
+
+A pipe in a label or destination previously split the wrong fields. For
+`[x]: /a|b`, the renderer now receives the entire destination and writes
+`/a%7Cb` into the HTML. The lexer retains the existing token format.
+When more than two pipe characters appear in a token, the parser recovers
+the fields from the original source with a second read of the definition.
+This preserves escaped characters and multiline definitions without changing
+the AST or URL encoder.
+
 ## Remaining issues in priority order
 
 1. **Container boundaries and reference fidelity.** A definition inside a
@@ -81,11 +91,7 @@ python benchmarks/audit_documents.py --stress "$DD" "$K8S" \
    directly following a list marker can also remain literal. The list
    fix tracks a single content indent. Returning from a nested list to
    an unclosed fence in the outer item still needs container-aware handling.
-2. **Reference delimiters.** With `"[x]\n\n[x]: /a|b\n"`, a literal pipe
-   splits the destination into URL and title. Labels with pipes also fail.
-   A follow-up needs a lossless token representation and coverage for
-   labels, destinations, titles and existing URL encoding.
-3. **Incremental reuse.** Reference definitions, directives and explicit
+2. **Incremental reuse.** Reference definitions, directives and explicit
    anchors trigger conservative fallbacks. Measure eligible edits separately
    before widening reuse. Keep exact nested locations, rendered HTML and
    definition invalidation as correctness gates.
