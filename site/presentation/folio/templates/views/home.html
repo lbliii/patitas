@@ -6,23 +6,24 @@
       <img src="/docs-presentation/folio/branding/sculpture.jpg" alt="" width="2500" height="1275" fetchpriority="high">
     </picture>
     <div class="imprint">
-      <div class="kicker">A Markdown parser for Python</div>
+      <div class="kicker">A Markdown parser for Python 3.14+</div>
       <h1>Markdown,<br><em>unfolded.</em></h1>
-      <p>Patitas turns Markdown into a typed tree. Read the headings, collect the links and render the same document.</p>
+      <p>Patitas turns Markdown into HTML. Build a menu from the same headings.</p>
       <div class="row">
-        <a class="cta" href="/docs/get-started/">Start parsing {% include "partials/arrow.html" %}</a>
-        <a class="under" href="#heading">Inspect a heading</a>
+        <a class="cta" href="#heading">Try an edit {% include "partials/arrow.html" %}</a>
+        <a class="under" href="/docs/get-started/">Run it in Python</a>
       </div>
     </div>
   </section>
   <section class="chapter" id="heading">
     <div class="chapter-copy">
-      <div class="kicker">Chapter one</div>
-      <h2>Inside a heading</h2>
-      <p>Start with a line of Markdown. Read the heading level from the tree, then see how Patitas renders it in HTML.</p>
-      <a class="under" href="/product/tree/">Meet the tree {% include "partials/arrow.html" %}</a>
+      <div class="kicker">Release notes</div>
+      <h2>Make it a heading</h2>
+      <p>Add two hash marks and a space before “Install”. The paragraph becomes a section you can link to. Switch to HTML to see its new ID.</p>
+      <a class="under" href="#run">Try it in Python {% include "partials/arrow.html" %}</a>
     </div>
     <div class="sheet" data-plume-timeline="fura-fold">
+      <label class="edit"><input type="checkbox" id="make-heading"> Add <code>##</code> before Install</label>
       <div class="choices paper" role="radiogroup" aria-label="Document representation">
         <label><input type="radio" class="sr" name="paper" data-fura-cue value="0" checked>Markdown</label>
         <label><input type="radio" class="sr" name="paper" data-fura-cue value="1">Tree</label>
@@ -30,13 +31,19 @@
       </div>
       <pre id="booktext" data-plume-track="leaf" aria-live="polite"><span># Release notes
 
-## Install</span><span>Heading 1 · Release notes
-Heading 2 · Install</span><span>&lt;h1 id="release-notes"&gt;Release notes&lt;/h1&gt;
-&lt;h2 id="install"&gt;Install&lt;/h2&gt;</span></pre>
-      <div class="paperfoot" data-plume-track="imprint">
-        <svg viewBox="0 0 44 46"  xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path transform="rotate(-36 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(-26 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(-16 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(-6 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(4 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(14 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(24 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/><path transform="rotate(34 21 40)" d="M21 41L18 6H21Z" fill="currentColor"/></svg><span>Release notes</span>
+<b class="after">## </b>Install</span><span>Heading 1 · Release notes
+<b class="before">Paragraph</b><b class="after">Heading 2</b> · Install</span><span>&lt;h1 id="release-notes"&gt;Release notes&lt;/h1&gt;
+<b class="before">&lt;p&gt;Install&lt;/p&gt;</b><b class="after">&lt;h2 id="install"&gt;Install&lt;/h2&gt;</b></span></pre>
+      <div class="paperfoot" data-plume-track="imprint" aria-live="polite">
+        <strong>Release notes</strong>
+        <span class="before">Install</span>
+        <strong class="after">Install</strong>
       </div>
     </div>
+  </section>
+  <section class="body start docs-content" id="run">
+    <h2>Run it locally</h2>
+    {{ node | doc_body | boost_doc_links }}
   </section>
   <nav class="next" aria-label="Product guides and use cases">
     <a href="/product/profiles/">Markdown profiles</a>
@@ -45,9 +52,5 @@ Heading 2 · Install</span><span>&lt;h1 id="release-notes"&gt;Release notes&lt;/
     <a href="/use-cases/documentation/">Write a compact guide</a>
     <a href="/use-cases/portable/">Export to CommonMark</a>
   </nav>
-  <section class="body start docs-content">
-    <h2>Run it locally</h2>
-    {{ node | doc_body | boost_doc_links }}
-  </section>
   {% include "runtime/motion.html" %}
 {% end %}

@@ -16,7 +16,7 @@ The manifest declares the homepage and the assets. The separate top-level `overr
 
 ## Make it your own
 
-The two JPEGs in `branding/` are separate desktop and portrait renders of an original folded-paper sculpture. The responsive picture in `templates/views/home.html` selects one. A native radio group compares static examples of Markdown, heading nodes and rendered source.
+The two JPEGs in `branding/` are separate desktop and portrait renders of an original folded-paper sculpture. The responsive picture in `templates/views/home.html` selects one. A checkbox switches between a paragraph and a heading. Native radio buttons compare the Markdown, block types and HTML for each version. The preview uses static examples.
 
 Set the colors and type once at the top of `styles/product.css`. The homepage, guides, search and API share the same variables, including `--bg`, `--ink`, `--head` and `--accent`. Keep the artwork and demos scoped to their marketing views.
 

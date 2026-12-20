@@ -1,7 +1,9 @@
-"""Parse and render Markdown in 3 lines — zero config, zero deps."""
+"""Turn a paragraph into a heading and compare the HTML."""
 
-from patitas import parse, render
+from patitas import Markdown
 
-doc = parse("# Hello **World**")
-html = render(doc)
-print(html)
+md = Markdown()
+source = "# Release notes\n\nInstall"
+print(md(source), end="")
+source = "# Release notes\n\n## Install"
+print(md(source), end="")

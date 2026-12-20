@@ -8,7 +8,7 @@ type: doc
 
 ## [Markdown profiles](/product/profiles/)
 
-Keep CommonMark output predictable or opt into named directives and generated heading IDs.
+Compare the default heading IDs with strict CommonMark and compact documentation syntax.
 
 ## [Typed syntax tree](/product/tree/)
 

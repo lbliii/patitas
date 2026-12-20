@@ -7,7 +7,7 @@ cascade:
   type: doc
   variant: standard
 category: documentation
-description: Documentation for the Patitas Python Markdown parser, including CommonMark syntax, directives, frontmatter, and typed AST APIs
+description: Render Markdown, write a guide, build an outline or look up the Python API.
 keywords:
 - documentation
 - markdown
@@ -29,79 +29,19 @@ icon: book-open
 
 ## Start Here
 
-New to Patitas? Start here to parse Markdown, explore the typed AST, add directives,
-and use frontmatter or notebook content in Python pipelines.
+[Turn Markdown into HTML](./get-started/). Change one line and see how a
+paragraph becomes a heading readers can link to. You need Python 3.14 or later.
 
-:::{cards}
-:columns: 2
-:gap: medium
-
-:::{card} Get Started
-:icon: arrow-clockwise
-:link: ./get-started/
-:description: Install Patitas and parse your first document
-:::{/card}
-
-:::{card} API Reference
-:icon: bookmark
-:link: ./reference/
-:description: Complete API documentation with examples
-:::{/card}
-
-:::{/cards}
+Already have a page? [Build a menu](./get-started/quickstart/) that skips
+comments in code blocks. For reader submissions, [filter HTML and URLs](./get-started/quickstart/#step-4-sanitize-untrusted-input) before rendering.
 
 ## Learn Patitas
 
-Master CommonMark syntax, directive extensions, and content-processing patterns.
-
-:::{cards}
-:columns: 2
-:gap: medium
-
-:::{card} Syntax
-:icon: code
-:link: ./syntax/
-:description: Inline, blocks, links, code, and more
-:::{/card}
-
-:::{card} Directives
-:icon: layers
-:link: ./directives/
-:description: MyST-style admonitions, tabs, dropdowns
-:::{/card}
-
-:::{card} Extending
-:icon: starburst
-:link: ./extending/
-:description: Custom directives, roles, and plugins
-:::{/card}
-
-:::{card} About
-:icon: info
-:link: ./about/
-:description: Architecture, performance, security, and design
-:::{/card}
-
-:::{/cards}
+- **Write a guide.** Look up [Markdown syntax](./syntax/), add a [warning](./directives/admonition/) or arrange [steps and tabs](./directives/compact/).
+- **Choose what to render.** Compare [CommonMark and Patitas](/product/profiles/), [enable tables](./extending/plugins/) or [export a portable guide](./directives/export/).
+- **Work with a document in Python.** [Collect links](./extending/ast-processing/#extract-all-links), [compare edits](./extending/diffing/) or [write a directive](./extending/custom-directives/).
+- **Evaluate Patitas.** Read about [architecture, performance and thread safety](./about/) or [compare parsers](./about/comparison/).
 
 ## Look It Up
 
-Technical specifications and troubleshooting.
-
-:::{cards}
-:columns: 2
-:gap: medium
-
-:::{card} Reference
-:icon: bookmark
-:link: ./reference/
-:description: API, nodes, and configuration
-:::{/card}
-
-:::{card} Troubleshooting
-:icon: alert-triangle
-:link: ./troubleshooting/
-:description: Common errors and how to fix them
-:::{/card}
-
-:::{/cards}
+[Python functions](./reference/api/) · [Node fields](./reference/nodes/) · [Generated API](https://lbliii.github.io/patitas/api/) · [Examples](./get-started/examples/) · [Troubleshooting](./troubleshooting/)

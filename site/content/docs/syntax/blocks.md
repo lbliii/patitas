@@ -19,7 +19,7 @@ icon: layout
 
 # Block Syntax
 
-Block elements form the structure of a Markdown document.
+A blank line separates paragraphs. A heading can start a new section even without a blank line before it.
 
 ## Paragraphs
 
@@ -34,6 +34,9 @@ Second paragraph.
 ## Headings
 
 ### ATX Headings
+
+Write one to six `#` characters, a space and the heading text. The space
+matters. `##Install` is a paragraph and `## Install` is a heading.
 
 ```markdown
 # Heading 1

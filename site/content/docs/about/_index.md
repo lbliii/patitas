@@ -23,8 +23,8 @@ icon: info
 
 # About
 
-Learn how Patitas works and why it fits as a Python Markdown parser for secure,
-CommonMark-compliant content processing.
+Compare parsers and review the tradeoffs for your workload. For public input,
+read the [security limits and output policies](https://github.com/lbliii/patitas/blob/main/docs/security.md).
 
 :::{cards}
 :columns: 2
@@ -58,7 +58,6 @@ CommonMark-compliant content processing.
 :icon: layers
 :link: ./ecosystem
 :description: The Bengal stack
-All seven projects in the reactive Python stack.
 :::{/card}
 
 :::{/cards}

@@ -22,8 +22,8 @@ icon: tree
 
 # AST Processing
 
-Patitas provides two tools for working with the AST after parsing:
-`BaseVisitor` for reading the tree and `transform()` for rewriting it.
+A menu built from `doc.children` skips headings inside quotes. Use `BaseVisitor`
+to find them, or `transform()` to change the heading levels in a new tree.
 
 ## BaseVisitor
 
@@ -34,7 +34,7 @@ to `visit_default`.
 ### Collect All Headings
 
 ```python
-from patitas import parse, BaseVisitor, Heading
+from patitas import parse, BaseVisitor, Heading, extract_text
 
 class HeadingCollector(BaseVisitor[None]):
     def __init__(self) -> None:
@@ -43,12 +43,18 @@ class HeadingCollector(BaseVisitor[None]):
     def visit_heading(self, node: Heading) -> None:
         self.headings.append(node)
 
+source = "# Release notes\n\n> ## Install"
 doc = parse(source)
 collector = HeadingCollector()
 collector.visit(doc)
 
 for h in collector.headings:
-    print(f"{'#' * h.level} (line {h.location.lineno})")
+    print(h.level, extract_text(h))
+```
+
+```text
+1 Release notes
+2 Install
 ```
 
 ### Extract All Links
@@ -63,7 +69,7 @@ class LinkExtractor(BaseVisitor[None]):
     def visit_link(self, node: Link) -> None:
         self.urls.append(node.url)
 
-doc = parse(source)
+doc = parse("[Install](/install/)")
 extractor = LinkExtractor()
 extractor.visit(doc)
 
@@ -83,7 +89,7 @@ class NodeCounter(BaseVisitor[None]):
     def visit_default(self, node) -> None:
         self.count += 1
 
-doc = parse(source)
+doc = parse("# Release notes")
 counter = NodeCounter()
 counter.visit(doc)
 print(f"{counter.count} nodes in the AST")
@@ -121,7 +127,7 @@ Available visit methods (one per node type):
 
 ### Thread Safety
 
-Visitors accumulate mutable state, so create a new instance per thread:
+Use a fresh `HeadingCollector` from the first example for each document.
 
 ```python
 from concurrent.futures import ThreadPoolExecutor
@@ -132,6 +138,7 @@ def count_headings(source: str) -> int:
     collector.visit(doc)
     return len(collector.headings)
 
+sources = ["# First", "## Second"]
 with ThreadPoolExecutor(max_workers=4) as pool:
     counts = list(pool.map(count_headings, sources))
 ```
@@ -142,14 +149,14 @@ with ThreadPoolExecutor(max_workers=4) as pool:
 node bottom-up (children first, then parent) and returns a new tree. The
 original is untouched.
 
-```python
-def transform(doc: Document, fn: Callable[[Node], Node]) -> Document
+```text
+def transform(doc: Document, fn: Callable[[Node], Node | None]) -> Document
 ```
 
 **Parameters:**
 - `doc`: The Document to transform
 - `fn`: Function that receives a node and returns a (possibly new) node.
-  Return the same node to keep it unchanged.
+  Return the same node to keep it or `None` to drop it from its parent’s children.
 
 **Returns:** A new Document with the transformation applied.
 
@@ -175,7 +182,7 @@ new_doc = transform(doc, shift_headings)
 
 ### Rewrite Links
 
-Convert relative links to absolute:
+Convert paths that start with a single slash to absolute URLs.
 
 ```python
 import dataclasses
@@ -185,7 +192,7 @@ from patitas.nodes import Node
 BASE_URL = "https://example.com"
 
 def absolutize_links(node: Node) -> Node:
-    if isinstance(node, Link) and node.url.startswith("/"):
+    if isinstance(node, Link) and node.url.startswith("/") and not node.url.startswith("//"):
         return dataclasses.replace(node, url=BASE_URL + node.url)
     return node
 
@@ -218,21 +225,22 @@ rewrite it based on what you found.
 from patitas import parse, render, BaseVisitor, transform, Heading
 from patitas.nodes import Node
 
-# Step 1: Find the deepest heading level
-class MaxLevel(BaseVisitor[None]):
+# Step 1: Find the shallowest heading level
+class MinLevel(BaseVisitor[None]):
     def __init__(self) -> None:
-        self.max: int = 0
+        self.level = 6
 
     def visit_heading(self, node: Heading) -> None:
-        self.max = max(self.max, node.level)
+        self.level = min(self.level, node.level)
 
+source = "## Release notes\n\n### Install"
 doc = parse(source)
 
-finder = MaxLevel()
+finder = MinLevel()
 finder.visit(doc)
 
 # Step 2: Normalize all headings to start at level 1
-offset = finder.max - 1
+offset = finder.level - 1
 
 def normalize(node: Node) -> Node:
     if isinstance(node, Heading) and node.level > 1:
@@ -242,6 +250,7 @@ def normalize(node: Node) -> Node:
 
 normalized = transform(doc, normalize)
 html = render(normalized, source=source)
+assert html.startswith('<h1 id="release-notes">Release notes</h1>')
 ```
 
 ## Performance

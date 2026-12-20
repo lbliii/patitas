@@ -1,6 +1,6 @@
 ---
 title: Extending
-description: Custom directives, roles, and plugins
+description: Enable Markdown features, add directives or work with a parsed document.
 draft: false
 weight: 40
 lang: en
@@ -21,46 +21,14 @@ icon: starburst
 
 # Extending
 
-Extend Patitas with custom functionality.
+## Add syntax
 
-:::{cards}
-:columns: 2
-:gap: medium
+- [Enable plugins](./plugins/) for tables, strikethrough, math and footnotes.
+- [Use a built-in directive](../directives/) for notes and tabs or [write a custom directive](./custom-directives/) for your own HTML.
 
-:::{card} Custom Directives
-:icon: layers
-:link: ./custom-directives
-:description: Create your own directive handlers
-:::{/card}
+## Work with the tree
 
-:::{card} Plugins
-:icon: puzzle
-:link: ./plugins
-:description: Bundle extensions into plugins
-:::{/card}
-
-:::{card} Serialization
-:icon: database
-:link: ./serialization
-:description: Cache and transfer AST as dict or JSON
-:::{/card}
-
-:::{card} AST Diffing
-:icon: git-compare
-:link: ./diffing
-:description: Structural diff on frozen AST trees
-:::{/card}
-
-:::{card} AST Processing
-:icon: tree
-:link: ./ast-processing
-:description: Visit and transform the Markdown AST
-:::{/card}
-
-:::{card} LLM Safety
-:icon: shield-check
-:link: ./llm-safety
-:description: Sanitize and render Markdown for LLM context (RAG, retrieval)
-:::{/card}
-
-:::{/cards}
+- [Walk and transform the tree](./ast-processing/) to collect links or change heading levels.
+- [Compare two versions](./diffing/) to find changed blocks.
+- [Save and restore a document](./serialization/) using a dictionary or JSON.
+- [Prepare text for a language model](./llm-safety/) with a filtering policy and plain text renderer.

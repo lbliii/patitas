@@ -49,7 +49,7 @@ Shorthand (link text = reference):
 
 ## Autolinks
 
-URLs and emails are automatically linked:
+Wrap a URL or email address in angle brackets. For bare URLs and email addresses, enable the [`autolinks` plugin](/docs/extending/plugins/).
 
 ```markdown
 <https://example.com>
@@ -64,6 +64,9 @@ URLs and emails are automatically linked:
 ```
 
 ## Fragment Links
+
+A link to `[Install](#install)` targets the ID Patitas generates for `## Install`.
+The [CommonMark profile](/product/profiles/) omits that ID.
 
 ```markdown
 [Section](#heading-id)

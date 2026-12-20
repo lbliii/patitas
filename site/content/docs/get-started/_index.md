@@ -1,6 +1,6 @@
 ---
 title: Get Started
-description: Install Patitas and parse your first Markdown document with a Python Markdown parser built for typed AST workflows
+description: Turn Markdown into HTML in Python. Change a paragraph into a heading and use it in a page outline.
 draft: false
 weight: 10
 lang: en
@@ -23,92 +23,68 @@ icon: arrow-clockwise
 
 ## Install
 
-Patitas runs on Python 3.14 and later, including free-threaded builds.
+Use Python 3.14 or later. In a terminal, run
 
 ```bash
 python -m pip install patitas
 ```
 
-See [[docs/get-started/installation|installation]] for uv, source installs and syntax highlighting.
+For uv, a source checkout or syntax highlighting, see [Installation](./installation/).
 
 ## Parse Markdown
 
-Use `parse()` when you want to inspect the document before rendering it.
-A heading has a level and inline children. `extract_text()` gives you a plain
-label for a menu, while `render()` keeps the emphasis in the HTML.
-
-```python
-from patitas import Heading, extract_text, parse, render
-
-source = "# Hello **World**"
-doc = parse(source)
-heading = doc.children[0]
-if isinstance(heading, Heading):
-    print(heading.level, extract_text(heading))
-print(render(doc, source=source), end="")
-```
-
-```text
-1 Hello World
-<h1 id="hello-world">Hello <strong>World</strong></h1>
-```
-
-## All-in-One
-
-If you only need HTML, call `Markdown()`. The default renderer generates
-heading IDs. The CommonMark profile leaves them out.
+Start `python` in the same environment. Paste the Python examples in order.
+The two newlines leave a blank line between the title and the paragraph.
 
 ```python
 from patitas import Markdown
 
-source = "# Hello **World**"
-assert Markdown()(source) == '<h1 id="hello-world">Hello <strong>World</strong></h1>\n'
-assert Markdown(profile="commonmark")(source) == "<h1>Hello <strong>World</strong></h1>\n"
+md = Markdown()
+source = "# Release notes\n\nInstall"
+print(md(source), end="")
 ```
 
-Both preserve raw HTML. For user submissions, follow the
-[sanitization example in the quickstart](/docs/get-started/quickstart/) before displaying the result.
+```html
+<h1 id="release-notes">Release notes</h1>
+<p>Install</p>
+```
+
+Add `##` and a space before `Install` and run it again.
+
+```python
+source = "# Release notes\n\n## Install"
+print(md(source), end="")
+```
+
+```html
+<h1 id="release-notes">Release notes</h1>
+<h2 id="install">Install</h2>
+```
+
+The paragraph becomes a heading. Readers can now link straight to `#install`.
+
+## All-in-One
+
+`Markdown()` parses and renders in one call. For [CommonMark 0.31.2](/product/profiles/)
+without automatic heading IDs, change the profile.
+
+```python
+plain = Markdown(profile="commonmark")
+print(plain("## Install"), end="")
+```
+
+```html
+<h2>Install</h2>
+```
+
+Both preserve raw HTML and URLs. [Sanitize user submissions](./quickstart/#step-4-sanitize-untrusted-input)
+before rendering them for the web.
 
 ## What's Next?
 
-:::{cards}
-:columns: 1-2-3
-:gap: medium
-
-:::{card} Quickstart
-:icon: zap
-:link: ./quickstart
-:description: Build an outline from a document
-:badge: Start Here
-Parse, render, and explore the AST.
-:::{/card}
-
-:::{card} Syntax Guide
-:icon: code
-:link: ../syntax/
-:description: Markdown syntax reference
-Learn inline, blocks, links, and code.
-:::{/card}
-
-:::{card} Directives
-:icon: layers
-:link: ../directives/
-:description: MyST-style extensions
-Add admonitions, tabs, and dropdowns.
-:::{/card}
-
-:::{card} Examples
-:icon: play
-:link: ./examples
-:description: Runnable examples in the repo
-Basic, AST, directives, incremental, LLM safety, and more.
-:::{/card}
-
-:::{/cards}
+[Build a menu](./quickstart/) from the same release notes. See why a line
+starting with `#` inside a code sample stays out of the menu.
 
 ## Quick Links
 
-- [[docs/get-started/examples|Examples]] — Runnable examples in `examples/`
-- [[docs/reference/api|API Reference]] — parse, render, Markdown class
-- [[docs/syntax/inline|Inline Syntax]] — emphasis, links, code
-- [[docs/about/architecture|Architecture]] — lexer, parser, renderer
+[Runnable examples](./examples/) · [Markdown syntax](/docs/syntax/) · [Directives](/docs/directives/) · [Python API](/docs/reference/api/) · [Architecture](/docs/about/architecture/)
