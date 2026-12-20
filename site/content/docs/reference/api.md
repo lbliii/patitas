@@ -65,6 +65,24 @@ its built-ins, even if empty. An empty plugin list leaves built-in handlers
 enabled outside strict mode. Both profiles preserve raw HTML. Sanitize
 untrusted content separately.
 
+With `Markdown(plugins=["footnotes"])`, each referenced note appears once
+in first-reference order. Its backlinks include references from other notes.
+
+A code fence in a list item ends when a nonblank line leaves the item,
+even if the closing fence is missing. For example, the final link here
+resolves to `/guide` and stays outside the code block.
+
+````markdown
+1. Run the command
+
+   ```sh
+   echo hello
+
+Read [the guide][guide].
+
+[guide]: /guide
+````
+
 ## High-Level API
 
 ### parse()

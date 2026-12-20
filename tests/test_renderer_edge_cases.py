@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from patitas import Markdown
 from patitas.location import SourceLocation
 from patitas.nodes import (
     BlockQuote,
@@ -222,6 +223,21 @@ class TestStandaloneListItem:
 class TestFootnoteEdgeCases:
     """Tests for footnote rendering edge cases."""
 
+    def test_backlinks_include_references_from_later_notes(self) -> None:
+        source = "Start[^a] again[^a]\n\n[^a]: See[^b]\n[^b]: Return[^a] and self[^b]\n"
+        html = Markdown(plugins=["footnotes"])(source)
+        assert html.count('<li id="fn-a">') == html.count('<li id="fn-b">') == 1
+        assert html.index('id="fn-a"') < html.index('id="fn-b"')
+        for ref, number, label in (
+            ("a", 1, "↩"),
+            ("a", 2, "↩<sup>2</sup>"),
+            ("b", 3, "↩"),
+            ("a", 4, "↩<sup>3</sup>"),
+            ("b", 5, "↩<sup>2</sup>"),
+        ):
+            assert html.count(f'id="fnref-{ref}-{number}"') == 1
+            assert html.count(f'<a href="#fnref-{ref}-{number}">{label}</a>') == 1
+
     def test_duplicate_footnote_references_single_definition(self, loc: SourceLocation) -> None:
         """Same footnote referenced multiple times produces valid HTML."""
         doc = Document(
@@ -410,6 +426,17 @@ class TestTightListComplexStructures:
 
 class TestHeadingSlugGeneration:
     """Tests for heading ID/slug generation."""
+
+    def test_nested_directive_headings_share_the_document_slug_sequence(self) -> None:
+        source = "# Section\n\n::::{note}\n:::{tip}\n## Section\n:::\n::::\n\n# Section\n\n# 東京\n"
+        renderer = HtmlRenderer(source=source)
+        doc = Markdown().parse(source)
+        html = renderer.render(doc)
+        expected = ["section", "section-1", "section-2", "東京"]
+        assert [heading.slug for heading in renderer.get_headings()] == expected
+        for slug in expected:
+            assert html.count(f'id="{slug}"') == 1
+        assert renderer.render(doc) == html
 
     def test_image_alt_included_in_slug(self, loc: SourceLocation) -> None:
         """Image alt text is included in heading slug."""

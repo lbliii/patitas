@@ -671,24 +671,27 @@ class HtmlRenderer:
         sb.append('<section class="footnotes">\n')
         sb.append("<ol>\n")
 
-        # Track which footnotes have been rendered to avoid duplicate IDs
-        rendered_footnotes: set[str] = set()
+        # Rendering a note can append more references, including links back to
+        # earlier notes. Walk the growing list once, rendering each body once,
+        # and wait until all references are known before emitting backlinks.
+        notes: dict[str, tuple[str, list[int]]] = {}
+        for ref_num, identifier in enumerate(ctx.footnote_refs, start=1):
+            if identifier not in ctx.footnote_defs:
+                continue
+            if identifier not in notes:
+                body = StringBuilder()
+                for child in ctx.footnote_defs[identifier].children:
+                    self._render_block(child, body, ctx)
+                notes[identifier] = (body.build(), [])
+            notes[identifier][1].append(ref_num)
 
-        for identifier in ctx.footnote_refs:
-            if identifier in ctx.footnote_defs and identifier not in rendered_footnotes:
-                rendered_footnotes.add(identifier)
-                fn_def = ctx.footnote_defs[identifier]
-                esc_id = html_escape(identifier)
-                sb.append(f'<li id="fn-{esc_id}">\n')
-                for child in fn_def.children:
-                    self._render_block(child, sb, ctx)
-                backref_num = 0
-                for ref_num, ref_identifier in enumerate(ctx.footnote_refs, start=1):
-                    if ref_identifier == identifier:
-                        backref_num += 1
-                        label = "↩" if backref_num == 1 else f"↩<sup>{backref_num}</sup>"
-                        sb.append(f'<a href="#fnref-{esc_id}-{ref_num}">{label}</a>\n')
-                sb.append("</li>\n")
+        for identifier, (content, refs) in notes.items():
+            esc_id = html_escape(identifier)
+            sb.append(f'<li id="fn-{esc_id}">\n').append(content)
+            for index, ref_num in enumerate(refs, start=1):
+                label = "↩" if index == 1 else f"↩<sup>{index}</sup>"
+                sb.append(f'<a href="#fnref-{esc_id}-{ref_num}">{label}</a>\n')
+            sb.append("</li>\n")
 
         sb.append("</ol>\n")
         sb.append("</section>\n")

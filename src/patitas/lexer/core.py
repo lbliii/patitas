@@ -93,6 +93,7 @@ class Lexer(
         # HTML block state
         "_html_block_type",  # 1-7 per CommonMark spec
         "_lineno",
+        "_list_indent",  # Content column for fences in list items
         "_mode",
         "_pos",
         "_previous_line_blank",  # Track blank lines for inline HTML block decisions
@@ -133,6 +134,7 @@ class Lexer(
         self._fence_count: int = 0
         self._fence_info: str = ""
         self._fence_indent: int = 0
+        self._list_indent: int = 0
 
         # HTML block state
         self._html_block_type: int = 0

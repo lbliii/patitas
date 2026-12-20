@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep following paragraphs and reference links outside list code fences when
+  the item ends. Respect closing marker indentation relative to the list.
+- Track HTML blocks from their opening line and count reference-definition
+  newlines once. Scan for opening brackets without copying the remaining source.
+- Include backlinks from later footnotes and avoid rescanning all references for each note.
+
 ## [0.6.0] - 2026-12-14
 
 ### Added

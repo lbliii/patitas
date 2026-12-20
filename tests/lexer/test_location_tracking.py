@@ -220,3 +220,28 @@ class TestEndLocationTracking:
         # The fence end token should be on line 4
         fence_end = next(t for t in tokens if t.type == TokenType.FENCED_CODE_END)
         assert fence_end.location.lineno == 4
+
+
+def test_multiline_html_keeps_opening_position() -> None:
+    for block in ("<hr>\n\n", "<pre>\n東京\n</pre>\n", "<!--\nopen\n", "<table>\nrow"):
+        source = "# Start\n\n" + block
+        token = next(t for t in Lexer(source).tokenize() if t.type == TokenType.HTML_BLOCK)
+        assert token.location.lineno == 3
+        assert token.location.offset == source.index("<")
+        assert token.location.end_offset == len(source)
+        assert token.location.end_lineno == source.count("\n") + 1
+
+
+def test_reference_definitions_consume_each_newline_once() -> None:
+    source = (
+        "🐾\n\n[one]: /a\n  [two]: /b\n[three]:\n  /c\n"
+        '[four]: /d\n  "title"\n\n> [five]: /e\n\n# After\n[six]: /f'
+    )
+    tokens = list(Lexer(source, source_file="example.md").tokenize())
+    assert sum(t.type == TokenType.LINK_REFERENCE_DEF for t in tokens) == 6
+    for token in tokens:
+        loc = token.location
+        assert loc.lineno == source.count("\n", 0, loc.offset) + 1
+        if token.type == TokenType.LINK_REFERENCE_DEF:
+            assert loc.end_lineno == source.count("\n", 0, loc.end_offset) + 1
+        assert loc.source_file == "example.md"

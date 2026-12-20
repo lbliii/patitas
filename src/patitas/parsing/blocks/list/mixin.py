@@ -13,6 +13,7 @@ from patitas.lexer.modes import (
 )
 from patitas.nodes import (
     Block,
+    FencedCode,
     Heading,
     HtmlBlock,
     IndentedCode,
@@ -312,6 +313,16 @@ class ListParsingMixin:
         while not self._at_end():
             tok = self._current
             assert tok is not None
+
+            # A fence cannot have lazy paragraph continuation outside its item.
+            if (
+                not content_lines
+                and item_children
+                and isinstance(item_children[-1], FencedCode)
+                and tok.type != TokenType.BLANK_LINE
+                and tok.line_indent < self._containers.current().content_indent
+            ):
+                break
 
             # INDENTED_CODE at content indent inside block quotes should behave like
             # paragraph continuation, not code (CommonMark 259/260).
@@ -931,6 +942,16 @@ class ListParsingMixin:
                     content_lines = []
                 fc = parse_fenced_code_from_indented_code(tok, self, check_indent)
                 item_children.append(fc)
+                return (content_lines, item_children)
+
+            # Up to three extra spaces after a fence still start a paragraph.
+            if (
+                item_children
+                and isinstance(item_children[-1], FencedCode)
+                and original_indent < check_indent + 4
+            ):
+                content_lines.append(stripped_content.rstrip("\n"))
+                self._advance()
                 return (content_lines, item_children)
 
             # Continuation at content indent

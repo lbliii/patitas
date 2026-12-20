@@ -24,6 +24,7 @@ class BlockScannerMixin:
     _source: str
     _config: ParseConfig
     _pos: int
+    _list_indent: int
     _consumed_newline: bool
     _text_transformer: Callable[[str], str] | None
 
@@ -151,20 +152,23 @@ class BlockScannerMixin:
             yield self._make_token(TokenType.BLANK_LINE, "", line_start, line_indent=0)
             return
 
-        if indent >= 4:
-            yield self._indented_code_token(line, line_start, indent)
-            self._previous_line_blank = False
-            return
-
-        # Cache first character for faster dispatch
+        # A fence may be indented up to three spaces relative to its item.
+        # Blank lines above do not close the item.
+        previous_item_indent = self._list_indent
+        if indent < previous_item_indent:
+            self._list_indent = 0
         first_char = content[0]
-
-        if first_char in FENCE_CHARS:
+        if first_char in FENCE_CHARS and indent < self._list_indent + 4:
             token = self._try_classify_fence_start(content, line_start, indent)
             if token:
                 self._previous_line_blank = False
                 yield token
                 return
+
+        if indent >= 4:
+            yield self._indented_code_token(line, line_start, indent)
+            self._previous_line_blank = False
+            return
 
         if first_char == "<":
             html_result = self._try_classify_html_block_start(content, line_start, line, indent)
@@ -192,7 +196,17 @@ class BlockScannerMixin:
 
         list_tokens = self._try_classify_list_marker(content, line_start, indent)
         if list_tokens is not None:
+            marker = next(list_tokens)
+            # Ordered markers other than 1 cannot interrupt a paragraph.
+            if (
+                previous_item_indent
+                or self._previous_line_blank
+                or not first_char.isdigit()
+                or (marker.value.strip()[:-1].lstrip("0") == "1")
+            ):
+                self._list_indent = _item_content_indent(line, marker)
             self._previous_line_blank = False
+            yield marker
             yield from list_tokens
             return
 
@@ -229,3 +243,18 @@ class BlockScannerMixin:
             line_start,
             line_indent=indent,
         )
+
+
+def _item_content_indent(line: str, marker: Token) -> int:
+    """Return the content column for a nonempty list item (CommonMark 5.2)."""
+    width = len(marker.value.rstrip())
+    column = width
+    for index in range(width, len(line)):
+        char = line[index]
+        if char == " ":
+            column += 1
+        elif char == "\t":
+            column += 4 - column % 4
+        else:
+            return column if column - width <= 4 else width + 1
+    return 0

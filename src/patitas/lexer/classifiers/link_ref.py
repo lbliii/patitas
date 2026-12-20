@@ -65,16 +65,7 @@ class LinkRefClassifierMixin:
         if not first_line_content.startswith("["):
             return None
 
-        # 1. Parse Label
-        # We start at line_start. The '[' is at line_start + (original_line - first_line_content).
-        # But we can just use first_line_content to start.
-
-        # We need to find the matching ']:'
-        # Labels can span multiple lines, but no blank lines allowed.
-
-        label_content, next_pos, success = self._parse_label_multiline(
-            first_line_content, line_start
-        )
+        label_content, next_pos, success = self._parse_label_multiline(line_start)
         if not success or not label_content:
             return None
 
@@ -115,26 +106,24 @@ class LinkRefClassifierMixin:
             if trailing.strip():
                 return None
 
-        # Successfully parsed!
-        # Commit to the end of the line where we stopped
-        self._commit_to(line_end)
+        # The block scanner has already consumed the first line and its newline.
+        # Only multiline definitions can advance the cursor further.
+        if line_end > self._pos:
+            self._commit_to(line_end)
 
         # Value format: label|url|title
         value = f"{label_content}|{url}|{title}"
         return self._make_token(TokenType.LINK_REFERENCE_DEF, value, line_start, line_indent=indent)
 
-    def _parse_label_multiline(self, first_line: str, line_start: int) -> tuple[str, int, bool]:
+    def _parse_label_multiline(self, line_start: int) -> tuple[str, int, bool]:
         """Parse link label, possibly spanning multiple lines."""
-        # We start at line_start + indent
-        # The '[' is at index 0 of first_line.
-
-        # We'll use a local pointer into self._source
-        # Find where the '[' is actually located
-        indent_len = self._source[line_start:].find("[")
-        if indent_len == -1 or indent_len > 3:
+        # Only the first four columns can contain the opening bracket.
+        # Bound the search without copying the remaining document per label.
+        opening = self._source.find("[", line_start, line_start + 4)
+        if opening == -1:
             return "", 0, False
 
-        start_search = line_start + indent_len + 1  # After '['
+        start_search = opening + 1
 
         label_parts = []
         curr = start_search
