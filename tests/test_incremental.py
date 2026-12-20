@@ -768,7 +768,9 @@ def test_registered_edit_keeps_ordinary_punctuation_and_reference_context():
     from patitas import Markdown
 
     md = Markdown(plugins=["all"], directive_registry=_raw_directive_registry())
-    original = "See [docs][guide].\n\nHere's what they’re for: \n\n## Features\n\n[guide]: /docs\n"
+    original = (
+        "See [docs][guide].\n\nHere's what they\u2019re for: \n\n## Features\n\n[guide]: /docs\n"
+    )
     changed = original.replace("Here's", "here's")
     start = original.index("Here's")
     previous = md.parse(original)

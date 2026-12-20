@@ -267,7 +267,7 @@ def _isolated_text_edit(block: Block, source: str, start: int, end: int, length:
         new == old[: start - offset] + source[start : start + length] + old[end - offset :]
         and old[:1].isalpha()
         and new[:1].isalpha()
-        and all(c.isalnum() or c in " ,.!?-'’:" for c in old + new)
+        and all(c.isalnum() or c in " ,.!?-'\u2019:" for c in old + new)
     )
 
 
