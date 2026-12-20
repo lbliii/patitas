@@ -1,0 +1,119 @@
+# Markdown document audit
+
+The first batch fixes lost links after list fences, incorrect source lines
+and repeated scans of references and footnotes. The large real documents
+show no consistent end-to-end speedup.
+
+## Evidence
+
+The read-only sample includes 132 English Datadog and 124 multilingual
+Kubernetes documents. See the [sampling and timing method](../benchmarks/README.md#document-audit).
+The inputs were already imported. No shortcode expansion, network requests
+or downstream anchor rewriting were performed. Site-specific syntax such as
+Hugo shortcodes is outside this comparison.
+
+| Observation | Before | After |
+| --- | ---: | ---: |
+| Top-level blocks whose start line disagrees with their character offset | 3,626 | 0 |
+| Missing occurrences of links to reference targets in Datadog | 11 | 0 |
+| Headings found by the default renderer | 3,590 | 3,595 |
+| Empty or duplicate heading IDs within sampled documents | 0 | 0 |
+| Edits disagreeing with a fresh AST or HTML render | 0 | 0 |
+| Edits reusing a block at the same index, out of 482 | 35 | 41 |
+
+The two affected Datadog guides were `eks_fargate.md` and the Java tracing
+library guide. An unclosed list fence consumed the definitions at the end
+of one document. A four-space fence in the other left following prose in
+code. Reduced examples cover both fence characters and verify escaping.
+The comparison covered 1,385 occurrences of links to reference targets.
+No such targets were found in the sampled Kubernetes bodies. The check does
+not validate the meaning or existence of each destination.
+
+The source check covers block starts only. Inline locations can still point
+to their owning block, and some nested parsers use local coordinates.
+The edit comparison uses the default profile and includes full-parse fallbacks.
+The link comparison uses the strict CommonMark profile.
+
+A separate synthetic case exposed empty anchors for nonempty symbolic headings.
+The follow-up uses `section` with the usual collision handling for these headings.
+It preserves empty headings, explicit IDs, custom slugifiers and strict CommonMark.
+
+## Timing and memory
+
+CPython 3.14.8, macOS ARM64, one worker, concurrent machine load. Times are
+milliseconds. Peak allocations are MiB from tracemalloc, excluding prior
+inputs and pre-parsed trees. The baseline predates the first audit checkpoint.
+
+| Workload | Before ms | After ms | Before peak | After peak |
+| --- | ---: | ---: | ---: | ---: |
+| Parse 8,000 synthetic reference definitions | 215.42 | 41.31 | 4.387 | 4.383 |
+| Render 4,000 distinct synthetic footnotes | 223.72 | 6.10 | 2.503 | 2.773 |
+| Datadog MCP tools, 264,913 characters, parse and render | 42.13 | 40.36 | 3.700 | 3.699 |
+| Kubernetes metrics, 463,442 characters, parse and render | 1.88 | 2.91 | 1.335 | 1.335 |
+
+The reference scanner now searches only the opening columns. Footnote
+rendering groups references in one pass and retains rendered bodies until
+all backlinks are known, including links from later notes. This trades
+0.27 MiB of peak allocations for the faster synthetic render.
+
+Real-file results varied. To check the apparent Kubernetes slowdown, five
+interleaved runs per revision used the median of seven warm pipeline calls
+per process with cyclic GC disabled during timing. Median process times
+were 2.04 → 1.91 ms for Kubernetes and 39.26 → 39.02 ms for Datadog.
+The Kubernetes page consists largely of raw HTML. Document length alone
+is a poor predictor of parsing cost.
+
+To reproduce, use the same script on both revisions with the imported
+content directories supplied locally. Set `PYTHONPATH` to the corresponding
+source tree and use the same Python environment with development dependencies.
+
+```sh
+python benchmarks/audit_documents.py --stress "$DD" "$K8S" \
+  "$DD/mcp_server/tools.md" "$K8S/docs/reference/instrumentation/metrics.md"
+```
+
+## Reference fidelity follow-up
+
+A pipe in a label or destination previously split the wrong fields. For
+`[x]: /a|b`, the renderer now receives the entire destination and writes
+`/a%7Cb` into the HTML. The lexer retains the existing token format.
+When more than two pipe characters appear in a token, the parser recovers
+the fields from the original source with a second read of the definition.
+This preserves escaped characters and multiline definitions without changing
+the AST or URL encoder.
+
+Quoted fences keep definition-like lines literal until a matching closer
+or the end of the quote. A shorter fence, a different marker or an extra
+quote marker inside the example cannot activate a definition. The lexer
+still exposes ordinary quoted definitions for document-wide lookup.
+
+Run `python benchmarks/audit_documents.py --references` on each revision
+using the same script. The following measurements compare the first audit
+checkpoint with both reference fixes applied. Times and traced allocations
+use the methodology above. The synthetic workloads have 4,000 lines of
+definitions or quoted code.
+
+| Workload | Before ms | After ms | Before peak MiB | After peak MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Plain definitions | 24.12 | 23.82 | 2.245 | 2.245 |
+| Pipes in every field | 21.05 | 38.90 | 1.354 | 2.291 |
+| Definition-like lines in quoted code | 41.66 | 26.22 | 5.258 | 3.932 |
+
+The old parser collapsed distinct labels at the first pipe. Correct parsing
+retains all of them and rescans ambiguous definitions. Quoted examples now
+avoid building a reference table for code. These cases were reproduced with
+synthetic inputs. The same real-document sample retained full and incremental
+parity, with no missing target occurrences or incorrect top-level start lines.
+
+## Remaining issues in priority order
+
+1. **Container boundaries and reference fidelity.** A definition
+   directly following a list marker can also remain literal. The list
+   fix tracks a single content indent. Returning from a nested list to
+   an unclosed fence in the outer item still needs container-aware handling.
+   Some indented quoted examples with leading tabs also differ from
+   markdown-it-py in the whitespace rendered inside the code block.
+2. **Incremental reuse.** Reference definitions, directives and explicit
+   anchors trigger conservative fallbacks. Measure eligible edits separately
+   before widening reuse. Keep exact nested locations, rendered HTML and
+   definition invalidation as correctness gates.

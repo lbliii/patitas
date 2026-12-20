@@ -65,6 +65,48 @@ its built-ins, even if empty. An empty plugin list leaves built-in handlers
 enabled outside strict mode. Both profiles preserve raw HTML. Sanitize
 untrusted content separately.
 
+Outside strict CommonMark, the default renderer gives a symbol-only heading
+such as `## 🐾` the anchor `section`. If a previous heading already uses that
+ID, the renderer picks the next available suffix, such as `section-1`.
+Empty headings keep their existing IDs. Explicit IDs and custom slugifiers
+still take precedence.
+
+With `Markdown(plugins=["footnotes"])`, each referenced note appears once
+in first-reference order. Its backlinks include references from other notes.
+
+A code fence in a list item ends when a nonblank line leaves the item,
+even if the closing fence is missing. For example, the final link here
+resolves to `/guide` and stays outside the code block.
+
+````markdown
+1. Run the command
+
+   ```sh
+   echo hello
+
+Read [the guide][guide].
+
+[guide]: /guide
+````
+
+Reference labels, destinations and titles can contain pipes. For example,
+`[Guide][a|b]` resolves through `[a|b]: /one|two "A | B"`. The AST keeps
+`/one|two` as the destination and the HTML renderer emits `/one%7Ctwo`.
+
+A definition in a block quote can resolve links across the document.
+Inside a quoted code fence, it remains example text. In this example,
+`[Guide]` resolves to `/guide` even though the sample definition comes first.
+
+````markdown
+> ```md
+> [Guide]: /example
+> ```
+
+[Guide]
+
+[Guide]: /guide
+````
+
 ## High-Level API
 
 ### parse()

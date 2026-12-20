@@ -283,21 +283,20 @@ class Parser(
         for token in self._tokens:
             if token.type == TokenType.LINK_REFERENCE_DEF:
                 if not in_paragraph:
-                    # Value format: label|url|title
-                    parts = token.value.split("|", 2)
-                    if len(parts) >= 2:
-                        raw_label = parts[0]
-                        # Skip labels containing unescaped '[' (e.g., ref[])
-                        if "[" in raw_label.replace("\\[", ""):
-                            continue
-                        label = _normalize_label(raw_label)
-                        # CommonMark 6.1: "If there are several link reference definitions
-                        # with the same case-insensitive label, the first one is used."
-                        if label not in self._link_refs:
-                            # Process backslash escapes in URL and title (CommonMark 6.1)
-                            url = _process_escapes(parts[1])
-                            title = _process_escapes(parts[2]) if len(parts) > 2 else ""
-                            self._link_refs[label] = (url, title)
+                    # Preserve the existing token value for lexer consumers.
+                    # Extra pipes can occur in any field. Recover the original
+                    # boundaries with the same non-consuming source scanner.
+                    raw_label, url, title = token.value.split("|", 2)
+                    if "|" in title:
+                        fields = lexer._scan_reference(token.location.offset)
+                        assert fields is not None
+                        raw_label, url, title, _ = fields
+                    if "[" in raw_label.replace("\\[", ""):
+                        continue
+                    label = _normalize_label(raw_label)
+                    # CommonMark 4.7: first matching definition wins.
+                    if label not in self._link_refs:
+                        self._link_refs[label] = (_process_escapes(url), _process_escapes(title))
                 # Link ref defs themselves terminate any preceding paragraph
                 in_paragraph = False
             elif token.type in (TokenType.PARAGRAPH_LINE, TokenType.INDENTED_CODE):
@@ -388,8 +387,8 @@ class Parser(
         fixed_blocks = []
         for block in blocks:
             if isinstance(block, FencedCode) and block.content_override is None:
-                # Extract code from sub-parser's source (content)
-                code = block.get_code(content)
+                # get_code strips fence indentation when reading the override.
+                code = content[block.source_start : block.source_end]
                 fixed_block = FencedCode(
                     location=block.location,
                     source_start=block.source_start,

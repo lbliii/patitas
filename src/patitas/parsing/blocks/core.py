@@ -526,6 +526,12 @@ class BlockParsingCoreMixin:
                     fence_part = value.split(":", 1)[1]
                 else:
                     fence_part = value
+                # Preserve indentation after the optional quote separator
+                # so the nested parser can strip it from code lines once.
+                previous = self._tokens[self._pos - 1]
+                if previous.type == TokenType.BLOCK_QUOTE_MARKER:
+                    padding = max(0, token.line_indent - previous.line_indent - 2)
+                    current_line_parts.append(" " * padding)
                 current_line_parts.append(fence_part)
                 in_fenced_code = True
                 has_paragraph_content = False

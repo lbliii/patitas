@@ -2,6 +2,37 @@
 
 Performance comparison of Patitas against other Python Markdown parsers.
 
+## Document audit
+
+Run in the development environment with a read-only Markdown directory, one
+or more large files, or the synthetic stress cases. No network access is needed.
+
+```bash
+python benchmarks/audit_documents.py --stress /path/to/content /path/to/large.md
+python benchmarks/audit_documents.py --references
+```
+
+For each directory the script sorts Markdown files by byte size and path,
+takes every 32nd file plus the largest five, and strips leading YAML front
+matter. It compares full and incremental ASTs and HTML after two replacements
+in the middle eligible paragraph or heading. Reuse counts edits that retain
+at least one block at the same index. Start-line checks cover top-level blocks.
+
+The link comparison counts anchors targeting reference destinations known to
+markdown-it-py in CommonMark mode. This flags possible omissions for manual
+review. Inline links can share those destinations, and site-specific shortcodes
+are unexpanded. The check does not establish all link text or URL equivalence.
+
+The `--references` comparison times parse-only workloads with plain
+definitions, pipes in all fields, and definition-like lines in quoted
+code. Check the printed correctness flags before comparing timing.
+
+File and stress timings use the median of five calls after warmup, with peak
+Python allocations measured separately using tracemalloc. Footnote rendering
+uses a pre-parsed tree. Definition parsing uses a Unicode document with a
+leading emoji. Compare the same script and input on both revisions by setting
+`PYTHONPATH` to each revision's `src` directory.
+
 ## Quick Comparison
 
 ```bash

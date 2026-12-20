@@ -27,10 +27,6 @@ class HtmlScannerMixin:
     _html_block_start: int
     _consumed_newline: bool
 
-    def _save_location(self) -> None:
-        """Save current location for O(1) token location creation."""
-        raise NotImplementedError
-
     def _find_line_end(self) -> int:
         """Find end of current line."""
         raise NotImplementedError
@@ -70,8 +66,7 @@ class HtmlScannerMixin:
         Yields:
             HTML_BLOCK token when end condition is met.
         """
-        self._save_location()
-
+        # Keep the opening line saved by _scan_block until the whole token is emitted.
         line_start = self._pos
         line_end = self._find_line_end()
         line = self._source[line_start:line_end]

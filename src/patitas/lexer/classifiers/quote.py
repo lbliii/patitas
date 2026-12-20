@@ -52,27 +52,22 @@ class QuoteClassifierMixin:
             THEMATIC_BREAK_CHARS,
         )
 
+        # Only a consecutive line at the opening quote depth can continue
+        # the fence. A missing marker ends it, even without a closing fence.
+        fence = self._quoted_fence
+        self._quoted_fence = None
+        fence_depth = fence[1] if fence and fence[0] == line_start else 0
+        depth = 1
+
         # Expand tabs ONCE. After the first ``>`` is peeled, every subsequent level
         # operates on a suffix of this already-tab-free buffer, so re-expanding would
         # be a no-op. The original code re-expanded and re-sliced the full tail on
         # every level, which is O(n^2) on a single line of many ``>`` markers; the
         # index walk below keeps marker peeling amortized O(n).
-        if len(content) <= 1:
-            # Just ">" with nothing after it.
-            marker_offset = line_start + indent
-            yield self._make_token(
-                TokenType.BLOCK_QUOTE_MARKER,
-                ">",
-                marker_offset,
-                start_col=indent + 1,
-                end_pos=marker_offset + 1,
-                line_indent=indent,
-            )
-            return
-
         # ``buf`` is the tab-expanded content AFTER the first ``>`` (which sits at
         # column ``indent + 2``, 1-indexed). ``pos`` indexes into ``buf``; the
         # character ``buf[pos]`` lives at 1-indexed column ``indent + 2 + pos``.
+        base_indent = indent
         buf = self._expand_tabs(content[1:], start_col=indent + 2)
         buf_len = len(buf)
         pos = 0
@@ -93,16 +88,38 @@ class QuoteClassifierMixin:
 
             # Content after this ``>`` is buf[pos:]. Equivalent to the former
             # ``expanded_rest`` (already tab-expanded). Consume one optional space.
-            if pos >= buf_len:
-                return
-
-            if buf[pos] == " ":
+            if pos < buf_len and buf[pos] == " ":
                 # remaining == buf[pos + 1:]; sub_indent == indent + 2
                 rem_start = pos + 1
                 sub_indent = indent + 2
             else:
                 rem_start = pos
                 sub_indent = indent + 1
+
+            if depth == fence_depth:
+                # Anything after the required markers is literal, including
+                # further '>' markers, list syntax and reference definitions.
+                # Use expanded columns for marker detection, but keep tabs
+                # inside the example verbatim and offsets in source characters.
+                start = sub_indent
+                body = buf[rem_start:]
+                if "\t" in content:
+                    column = base_indent
+                    pos = 0
+                    while column < sub_indent:
+                        column += 4 - column % 4 if content[pos] == "\t" else 1
+                        pos += 1
+                    start = base_indent + pos
+                    body = " " * (column - sub_indent) + content[pos:]
+                if self._is_closing_fence(body):
+                    kind = TokenType.FENCED_CODE_END
+                else:
+                    kind = TokenType.FENCED_CODE_CONTENT
+                    self._quoted_fence = (self._pos, depth)
+                yield self._make_token(
+                    kind, body, line_start + start, start_col=sub_indent + 1, line_indent=0
+                )
+                return
 
             if rem_start >= buf_len:
                 return
@@ -121,6 +138,7 @@ class QuoteClassifierMixin:
             # slicing the buffer. Equivalent to the former tail call
             # ``self._classify_block_quote(stripped, line_start, content_col)``.
             if buf[content_start] == ">":
+                depth += 1
                 indent = content_col
                 pos = content_start + 1
                 continue
@@ -137,8 +155,9 @@ class QuoteClassifierMixin:
                 if token:
                     yield token
                     return
-            # Link reference definitions inside block quotes should be recognized
-            if stripped.startswith("[") and not stripped.startswith("[^"):
+            # Measure indentation in expanded columns. A tab can put a
+            # bracket inside indented code even at a small source offset.
+            if leading_spaces <= 3 and stripped.startswith("[") and not stripped.startswith("[^"):
                 link_ref_token = self._try_classify_link_reference_def(
                     stripped, line_start, content_col
                 )
@@ -152,12 +171,13 @@ class QuoteClassifierMixin:
                     yield token
                     return
 
-            if stripped[0] in FENCE_CHARS:
+            if leading_spaces <= 3 and stripped[0] in FENCE_CHARS:
                 # Don't change lexer mode - blockquote parser handles fence content
                 token = self._try_classify_fence_start(
                     stripped, line_start, content_col, change_mode=False
                 )
                 if token:
+                    self._quoted_fence = (self._pos, depth)
                     yield token
                     return
 
@@ -165,15 +185,6 @@ class QuoteClassifierMixin:
             if nested_tokens:
                 yield from nested_tokens
                 return
-
-            # Link reference definitions inside block quotes are still global.
-            if stripped.startswith("[") and not stripped.startswith("[^"):
-                link_ref = self._try_classify_link_reference_def(
-                    stripped, line_start, indent=leading_spaces
-                )
-                if link_ref is not None:
-                    yield link_ref
-                    return
 
             # Default: paragraph line
             # Use remaining content directly - don't add synthetic indentation.
