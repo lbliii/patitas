@@ -346,6 +346,17 @@ def main():
         ).strip()
         os.environ["PYTHONPATH"] = os.pathsep.join([str(ROOT / "src"), str(provider / "src"), libs])
         os.environ["SOURCE_DATE_EPOCH"] = "1700000000"
+        # Only the temporary peer checkouts can predate inline mounts and
+        # the current theme bounds. Migrate those sites with the actual
+        # provider. The later Chirp mirror reads from its temporary index.
+        for name in sorted(STATIC - {"patitas", "furatena"}):
+            repo = workspace / name
+            subprocess.run(
+                [provider / ".venv/bin/fura", "--app-root", repo / "site", "migrate", "--config"],
+                check=True,
+                env=env,
+            )
+            subprocess.run(["git", "-C", repo, "add", "-A", "site"], check=True)
         check(workspace, folder)
 
 
