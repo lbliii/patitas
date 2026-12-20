@@ -33,7 +33,7 @@ uses a pre-parsed tree. Definition parsing uses a Unicode document with a
 leading emoji. Compare the same script and input on both revisions by setting
 `PYTHONPATH` to each revision's `src` directory.
 
-## Fenced code previews
+## Incremental HTML previews
 
 From the repository root in the development environment, run
 
@@ -45,8 +45,12 @@ Add `--profile commonmark` for strict parsing. Use the same paths for each
 run. The script seeds sampling with each file path and takes up to 16
 positions surrounded by letters in every Markdown body of at least 20,000
 characters. It checks source, AST and full HTML against a fresh parse for
-each substitution. It times the first random edit per document and the
-first edit that reuses a fence. These groups overlap.
+each substitution. It times the first random edit, first eligible fence
+edit and first eligible paragraph edit per document. These groups overlap.
+The fallback group contains only first random edits that rebuilt the
+preview. A paragraph update replaces the paragraph in the immutable tree
+and retains the preview's private region index. A fence update reuses the
+entire tree.
 
 Both paths construct the new source and return complete HTML. The baseline
 uses `parse_incremental` and `render`. The candidate calls `Preview.edit`

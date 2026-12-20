@@ -27,7 +27,7 @@ see which lines make it into the menu.
 | [directives/custom_directive.py](directives/custom_directive.py) | Register a custom callout |
 | [directives/compact.md](directives/compact.md) | Write cards, steps and tabs with `profile="patitas"` |
 | [directives/portable.md](directives/portable.md) | Try the experimental CommonMark exporter |
-| [incremental/preview.py](incremental/preview.py) | **0.7.0** · Edit a code fence and compare the preview with a fresh render |
+| [incremental/preview.py](incremental/preview.py) | **0.7.0** · Edit a paragraph and a code fence, then compare the preview with a fresh render |
 | [incremental/edit_simulation.py](incremental/edit_simulation.py) | Compare paragraph edits with a full parse |
 | [differ/ast_diff.py](differ/ast_diff.py) | Find changed blocks between two versions |
 | [advanced/parallel_parse.py](advanced/parallel_parse.py) | Parse documents in parallel |

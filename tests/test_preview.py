@@ -171,3 +171,184 @@ def test_concurrent_edits_leave_snapshot_and_render_context_intact() -> None:
     with ThreadPoolExecutor(max_workers=2) as pool:
         list(pool.map(edit, "XYZ猫" * 4))
     check(md, snapshot, source)
+
+
+@pytest.mark.parametrize("profile", [None, "commonmark", "patitas"])
+def test_paragraph_preview_reuses_neighbors_and_links(profile: str | None) -> None:
+    md = Markdown(profile=profile)
+    paragraph = "See **this** [guide][doc] & more.\nRead `examples` later."
+    source = f"# Guide\n\n{paragraph}\n\n{paragraph}\n\n~~~\ncode\n~~~\n\n[doc]: /one|two\n"
+    original = md.preview(source, source_file="guide.md")
+    current = original
+    for word, letter, index in [
+        ("examples", "猫", 2),
+        ("guide", "Ω", 2),
+        ("this", "X", 2),
+        ("code", "Y", 3),
+    ]:
+        pos = source.rindex(word) + 1
+        previous = current
+        current = previous.edit(pos, pos + 1, letter)
+        source = source[:pos] + letter + source[pos + 1 :]
+        for i, block in enumerate(previous.document.children):
+            if i != index:
+                assert block is current.document.children[i]
+        if index == 2:
+            assert previous.document.children[index] is not current.document.children[index]
+        else:
+            assert previous.document is current.document
+        check(md, current, source, "guide.md")
+        assert current.html.count('href="/one%7Ctwo"') == 2
+        assert current.html.count("&amp;") == 2
+    check(md, original, original.source, "guide.md")
+
+
+def test_reference_label_changes_and_hidden_definitions() -> None:
+    md = Markdown()
+    source = "# A\n\nRead [cat] or [dog].\n\n[cat]: /red\n[cot]: /tan\n[dog]: /brown\n"
+    original = md.preview(source)
+    i = source.index("cat") + 1
+    changed = original.edit(i, i + 1, "o")
+    assert changed.document.children[0] is original.document.children[0]
+    assert 'href="/tan"' in changed.html
+    check(md, changed, source.replace("[cat]", "[cot]", 1))
+    # A change to an invisible definition must update all dependents.
+    i = changed.source.index("tan") + 1
+    updated = changed.edit(i, i + 1, "i")
+    assert 'href="/tin"' in updated.html
+    check(md, updated, changed.source.replace("tan", "tin"))
+    # Removing a match changes HTML length and invalidates the recorded spans.
+    i = updated.source.index("cot") + 1
+    missing = updated.edit(i, i + 1, "u")
+    assert "[cut]" in missing.html
+    check(md, missing, updated.source.replace("[cot]", "[cut]", 1))
+
+
+def test_reference_context_before_nested_definition() -> None:
+    md = Markdown()
+    source = "Read [cat] again.\n\n> - item\n>\n>   [cat]: /dog\n\nSee [cat]."
+    original = md.preview(source)
+    i = source.index("again") + 1
+    updated = original.edit(i, i + 1, "X")
+    check(md, updated, source.replace("again", "aXain"))
+    assert updated.html.count('href="/dog"') == original.html.count('href="/dog"')
+
+
+def test_updated_url_length_reindexes_following_fence() -> None:
+    md = Markdown()
+    source = "Read [guide](/path).\n\n~~~\nword\n~~~\n"
+    before = md.preview(source)
+    i = source.index("path") + 1
+    changed = before.edit(i, i + 1, "猫")
+    assert "%E7%8C%AB" in changed.html
+    check(md, changed, source.replace("path", "p猫th"))
+    i = source.index("word") + 1
+    updated = changed.edit(i, i + 1, "a")
+    assert updated.document is changed.document
+    check(md, updated, changed.source.replace("word", "ward"))
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "word <span>html</span>",
+        "first\n  word with indentation",
+        "word\twith tabs",
+        "word\r\nnext",
+        "word" + "a" * 4096,
+        "> word",
+        "- word",
+        ":::{note}\nword\n:::",
+        "## word",
+    ],
+)
+def test_uncertain_paragraph_boundaries_rebuild(line: str) -> None:
+    md = Markdown()
+    source = "# Head\n\n" + line + "\n\nTail\n"
+    before = md.preview(source)
+    i = source.index("word") + 1
+    changed = before.edit(i, i + 1, "a")
+    assert changed.document.children[0] is not before.document.children[0]
+    check(md, changed, source.replace("word", "ward"))
+
+
+def test_mixed_paragraph_edits() -> None:
+    md = Markdown()
+    source = "# Heading\n\nSample text here.\n\nTail\n"
+    current = md.preview(source)
+    for old, new, local in [
+        ("amp", "amply", False),
+        ("ly", "", False),
+        ("S", "s", False),
+        ("a", "X", True),
+        ("X", "&", False),
+        ("text", "**text**", False),
+        ("x", "猫", True),
+        ("here", "here\n\nnew block", False),
+        ("lock", "", False),
+    ]:
+        i = source.index(old, source.index("\n\n") + 2)
+        previous = current
+        current = current.edit(i, i + len(old), new)
+        source = source[:i] + new + source[i + len(old) :]
+        assert (current.document.children[0] is previous.document.children[0]) is local
+        check(md, current, source)
+
+
+def test_preview_with_footnotes_rebuilds_paragraph() -> None:
+    md = Markdown(plugins=["footnotes"])
+    source = "# Title\n\nRead [^cat]\n\n[^cat]: First\n\n[^cot]: Second\n"
+    old = md.preview(source)
+    i = source.index("cat") + 1
+    updated = old.edit(i, i + 1, "o")
+    assert updated.document.children[0] is not old.document.children[0]
+    check(md, updated, source.replace("cat", "cot", 1))
+
+
+def test_concurrent_paragraph_edits_preserve_reference_tables() -> None:
+    md = Markdown()
+    originals = [
+        md.preview(f"# Title\n\nSee [cat] and [cot].\n\n[cat]: /{n}a\n[cot]: /{n}b\n")
+        for n in range(2)
+    ]
+
+    def edit(n: int) -> None:
+        original = originals[n % 2]
+        i = original.source.index("cat") + 1
+        changed = original.edit(i, i + 1, "o")
+        assert changed.document.children[0] is original.document.children[0]
+        assert changed.html.count(f'href="/{n % 2}b"') == 2
+        check(md, changed, original.source.replace("cat", "cot", 1))
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(edit, range(16)))
+
+
+@pytest.mark.commonmark
+def test_strict_word_edits_match_fresh_commonmark_rendering() -> None:
+    md = Markdown(profile="commonmark")
+    for case in SPEC_TESTS:
+        source = case["markdown"]
+        original = md.preview(source)
+        for i in range(1, len(source) - 1):
+            if source[i - 1 : i + 2].isalpha():
+                changed = original.edit(i, i + 1, "猫")
+                check(md, changed, source[:i] + "猫" + source[i + 1 :])
+
+
+def test_paragraph_render_context_and_configuration_are_isolated() -> None:
+    from patitas import ParseConfig, get_parse_config, parse_config_context
+
+    md = Markdown()
+    snapshot = md.preview("# Title\n\n~~sample~~")
+    renderer = HtmlRenderer()
+    renderer.render(md.parse("# Prior"))
+    headings = renderer.get_headings()
+    i = snapshot.source.index("sample") + 1
+    other = ParseConfig(strikethrough_enabled=True)
+    with parse_config_context(other):
+        updated = snapshot.edit(i, i + 1, "X")
+        assert get_parse_config() is other
+        assert renderer.get_headings() == headings
+    assert updated.document.children[0] is snapshot.document.children[0]
+    check(md, updated, snapshot.source.replace("sample", "sXmple"))

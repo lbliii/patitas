@@ -157,15 +157,6 @@ class _CommonMarkValidator(BaseVisitor[None]):
             )
 
 
-@dataclass(frozen=True, slots=True)
-class _RenderedFence:
-    """A source-backed top-level block and its half-open HTML range."""
-
-    block: FencedCode
-    start: int
-    end: int
-
-
 class HtmlRenderer:
     """Render AST to HTML using StringBuilder pattern.
 
@@ -252,42 +243,32 @@ class HtmlRenderer:
         return html
 
     def _render_document(
-        self, node: Document, ctx: RenderContext, fences: list[_RenderedFence] | None = None
+        self, node: Document, ctx: RenderContext, spans: list[tuple[int, int]] | None = None
     ) -> str:
-        """Optionally record fence spans during the same stateful document walk."""
+        """Optionally record top-level HTML ranges during the same stateful walk."""
         if self._profile == "commonmark":
             _CommonMarkValidator().visit(node)
         self._collect_footnotes(node, ctx)
         sb = StringBuilder()
-        chunks: list[str] | None = None
-        offset = 0
-        for child in node.children:
-            if (
-                fences is not None
-                and isinstance(child, FencedCode)
-                and child.content_override is None
-                and child.source_start < child.source_end
-            ):
-                # Record exact boundaries even when several examples are identical.
-                # Retain only offsets once the complete HTML has been assembled.
-                if chunks is None:
-                    chunks = []
-                preceding = sb.build()
-                sb.clear()
-                fragment = self._fence_html(child)
-                start = offset + len(preceding)
-                offset = start + len(fragment)
-                fences.append(_RenderedFence(child, start, offset))
-                chunks.extend((preceding, fragment))
-            else:
+        if spans is None:
+            for child in node.children:
                 self._render_block(child, sb, ctx)
+        else:
+            chunks: list[str] = []
+            offset = 0
+            for child in node.children:
+                self._render_block(child, sb, ctx)
+                fragment = sb.build()
+                sb.clear()
+                chunks.append(fragment)
+                end = offset + len(fragment)
+                spans.append((offset, end))
+                offset = end
+            sb.extend(chunks)
 
         if ctx.footnote_refs:
             self._render_footnotes_section(sb, ctx)
-        if chunks is None:
-            return sb.build()
-        chunks.append(sb.build())
-        return "".join(chunks)
+        return sb.build()
 
     def _fence_html(self, block: FencedCode) -> str:
         """Render one standalone fence through the normal escaping path."""
