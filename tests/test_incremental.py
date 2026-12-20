@@ -762,3 +762,18 @@ def test_registry_edit_rebases_source_backed_fence_and_preserves_raw_directive()
         assert updated == md.parse(after)
         assert updated.children[0] is previous.children[0]
         assert md.render(updated, source=after) == md(after)
+
+
+def test_registered_edit_keeps_ordinary_punctuation_and_reference_context():
+    from patitas import Markdown
+
+    md = Markdown(plugins=["all"], directive_registry=_raw_directive_registry())
+    original = "See [docs][guide].\n\nHere's what they’re for: \n\n## Features\n\n[guide]: /docs\n"
+    changed = original.replace("Here's", "here's")
+    start = original.index("Here's")
+    previous = md.parse(original)
+    updated = md.parse_incremental(changed, previous, start, start + 1, 1)
+    assert updated == md.parse(changed)
+    assert updated.children[0] is previous.children[0]
+    assert updated.children[-1] is previous.children[-1]
+    assert md.render(updated, source=changed) == md(changed)
