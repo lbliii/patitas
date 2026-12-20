@@ -120,6 +120,9 @@ class TableParsingMixin:
         if line.endswith("|"):
             line = line[:-1]
 
+        if "\\|" not in line:
+            return line.split("|")
+
         # Split on unescaped pipes
         cells: list[str] = []
         current_cell: list[str] = []

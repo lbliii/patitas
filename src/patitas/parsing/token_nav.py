@@ -52,9 +52,10 @@ class TokenNavigationMixin:
         """Get start offset of line containing offset. O(log n) with lazy line index."""
         if self._line_starts is None:
             line_starts = [0]
-            for i, c in enumerate(self._source):
-                if c == "\n":
-                    line_starts.append(i + 1)
+            start = 0
+            while (newline := self._source.find("\n", start)) != -1:
+                start = newline + 1
+                line_starts.append(start)
             self._line_starts = line_starts
         idx = bisect.bisect_right(self._line_starts, offset) - 1
         return self._line_starts[idx] if idx >= 0 else 0
