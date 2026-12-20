@@ -83,6 +83,7 @@ class _Page(HTMLParser):
         super().__init__()
         self.ids = set()
         self.links = set()
+        self.hosts_sidebar = False
         self.feed(source)
         self.close()
 
@@ -92,6 +93,9 @@ class _Page(HTMLParser):
             self.ids.add(values["id"])
         if tag == "a" and values.get("name"):
             self.ids.add(values["name"])
+        if values.get("data-fura-nav-src"):
+            self.hosts_sidebar = True
+            self.links.add(values["data-fura-nav-src"])
         for key in ("href", "src", "poster", "action", "data-url"):
             if values.get(key):
                 self.links.add(values[key])
@@ -107,9 +111,17 @@ class _Page(HTMLParser):
 def _broken_links(public: Path, pages: dict[str, _Page]) -> set[str]:
     files = {p.relative_to(public).as_posix() for p in public.rglob("*") if p.is_file()}
     broken = set()
+    # The mobile sidebar is inserted into a guide. Its return link must
+    # work in every guide that can host the shared navigation.
+    hosts = [page.ids for page in pages.values() if page.hosts_sidebar]
+    shared_ids = set.intersection(*hosts) if hosts else set()
     for path, page in pages.items():
         base = ORIGIN + MOUNT + path.removesuffix("index.html")
         for link in page.links:
+            if path.startswith("_nav/") and path.endswith("/sidebar.html") and link.startswith("#"):
+                if unquote(link[1:]) not in shared_ids:
+                    broken.add(f"{path}: missing guide anchor {link}")
+                continue
             url = urlsplit(urljoin(base, link))
             target = unquote(url.path)
             if url.hostname == "github.com" and target.startswith("/lbliii/patitas/blob/main/"):
@@ -138,6 +150,26 @@ def _broken_links(public: Path, pages: dict[str, _Page]) -> set[str]:
             ):
                 broken.add(f"{path}: missing anchor {link}")
     return broken
+
+
+def test_sidebar_links_resolve_in_host_guides_and_require_real_files(tmp_path: Path):
+    sidebar = "_nav/en/sidebar.html"
+    (tmp_path / sidebar).parent.mkdir(parents=True)
+    (tmp_path / sidebar).touch()
+    host = f'<aside data-fura-nav-src="/patitas/{sidebar}"></aside>'
+    pages = {
+        "index.html": _Page(host + '<main id="page-content"></main>'),
+        sidebar: _Page('<a href="#page-content">Return</a><a href="/patitas/missing/">Missing</a>'),
+    }
+    missing = f"{sidebar}: missing file /patitas/missing/"
+    assert _broken_links(tmp_path, pages) == {missing}
+    pages["other.html"] = _Page(host)
+    assert _broken_links(tmp_path, pages) == {
+        missing,
+        f"{sidebar}: missing guide anchor #page-content",
+    }
+    (tmp_path / sidebar).unlink()
+    assert f"index.html: missing file /patitas/{sidebar}" in _broken_links(tmp_path, pages)
 
 
 def test_link_audit_resolves_relative_paths_and_checks_decoded_fragments(tmp_path: Path):
