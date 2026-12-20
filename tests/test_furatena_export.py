@@ -49,8 +49,7 @@ def stamp(root, public):
 
     app = root.parent / "site"
     app.mkdir(exist_ok=True)
-    (app / "docs.yaml").write_text("mounts: mounts.yaml\n")
-    (app / "mounts.yaml").write_text(
+    (app / "docs.yaml").write_text(
         "mounts:\n  - id: manual\n    content_root: ../root\n    default: true\n"
     )
     path = public / "export.manifest.json"
@@ -338,11 +337,13 @@ def test_matching_old_public_tree_is_rejected_before_writing(provider, change, m
     if change == "source":
         (root / "extra.md").write_text("# New page")
     elif change == "config":
-        (app / "docs.yaml").write_text("site:\n  name: New identity\n")
+        config = app / "docs.yaml"
+        config.write_text(config.read_text() + "site:\n  name: New identity\n")
     elif change == "lock":
         (app / "uv.lock").write_text("version = 1\n")
     elif change == "mount":
-        (app / "mounts.yaml").write_text("mounts:\n  - id: other\n    content_root: ../root\n")
+        config = app / "docs.yaml"
+        config.write_text(config.read_text().replace("id: manual", "id: other"))
     elif change == "legacy":
         del manifest["fingerprints"]["build"]
     elif change == "options":
@@ -352,7 +353,7 @@ def test_matching_old_public_tree_is_rejected_before_writing(provider, change, m
     path.write_text(json.dumps(manifest))
     result = checked(provider, "--bundle")
     assert result.returncode == 1 and not out.exists(), result.stderr
-    assert "provenance" in result.stderr and "--fresh" in result.stderr
+    assert "provenance" in result.stderr and "fura build --full" in result.stderr
 
 
 def test_unrelated_public_tree_cannot_be_reused_even_without_bundling(provider):
