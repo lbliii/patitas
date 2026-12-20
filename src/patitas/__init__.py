@@ -54,7 +54,6 @@ from patitas.directives.registry import (
 )
 from patitas.excerpt import extract_excerpt, extract_meta_description
 from patitas.frontmatter import extract_body, parse_frontmatter
-from patitas.icons import has_icon_resolver
 from patitas.incremental import parse_incremental
 from patitas.lexer import Lexer
 from patitas.linting import Diagnostic, LintRule, Severity, lint
@@ -96,7 +95,7 @@ from patitas.notebook import parse_notebook
 from patitas.parser import Parser
 from patitas.preview import Preview
 from patitas.profiling import ParseAccumulator, get_parse_accumulator, profiled_parse
-from patitas.renderers.html import HtmlRenderer, RenderContext, _RenderedFence
+from patitas.renderers.html import HtmlRenderer
 from patitas.renderers.llm import LlmRenderer, render_llm
 from patitas.renderers.protocol import ASTRenderer
 from patitas.roles import (
@@ -341,6 +340,7 @@ class Markdown:
         cache: ParseCache | None,
         *,
         profile_metrics: bool = False,
+        parser: Parser | None = None,
     ) -> Document:
         """Parse under the caller's active configuration, including on cache hits."""
         content_key = ""
@@ -353,7 +353,9 @@ class Markdown:
             if cached is not None:
                 return cached
 
-        blocks = Parser(source, source_file=source_file).parse()
+        if parser is None:
+            parser = Parser(source, source_file=source_file)
+        blocks = parser.parse()
         doc = Document(
             location=SourceLocation(1, 1, 0, len(source), source_file=source_file),
             children=tuple(blocks),
@@ -467,19 +469,7 @@ class Markdown:
 
     def preview(self, source: str, *, source_file: str | None = None) -> Preview:
         """Parse and render a new immutable editor snapshot with these settings."""
-        doc = self.parse(source, source_file=source_file)
-        # External callbacks can change output even in untouched blocks.
-        reusable = not (
-            self._highlight
-            or self._custom_roles
-            or self._settings.custom_registry
-            or has_icon_resolver()
-        )
-        fences: list[_RenderedFence] = []
-        html = self._renderer(source)._render_document(
-            doc, RenderContext(), fences if reusable else None
-        )
-        return Preview(source, doc, html, self, tuple(fences))
+        return Preview._create(self, source, source_file)
 
 
 __all__ = [  # noqa: RUF022 — grouped by category for maintainability

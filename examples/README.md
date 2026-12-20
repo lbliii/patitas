@@ -29,7 +29,7 @@ uv run python examples/basic/hello_markdown.py
 | [directives/portable.md](directives/portable.md) | Export cards, steps and code tabs with `python -m patitas.export examples/directives/portable.md --strict` |
 | [directives/builtin_directives.py](directives/builtin_directives.py) | Admonition, dropdown, tabs |
 | [directives/custom_directive.py](directives/custom_directive.py) | Add your own directive |
-| [incremental/preview.py](incremental/preview.py) | Update a fenced example and compare the preview with a fresh render |
+| [incremental/preview.py](incremental/preview.py) | Edit a paragraph and a code fence, then compare the preview with a fresh render |
 | [incremental/edit_simulation.py](incremental/edit_simulation.py) | Check paragraph edits against a full parse and reuse unaffected blocks |
 | [differ/ast_diff.py](differ/ast_diff.py) | Structural diff between parses |
 | [plugins/math_and_tables.py](plugins/math_and_tables.py) | Tables, math, footnotes |

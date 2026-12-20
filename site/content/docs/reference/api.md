@@ -433,9 +433,26 @@ assert after.html == md.render(after.document, source=after.source)
 
 Read the new HTML even if the tree is unchanged. Patitas stores code as
 source offsets and can refresh a top-level fence after a single letter
-replacement. Other edits rebuild the preview, as do custom registries,
-syntax highlighting or an installed icon resolver. Each snapshot retains
-its source, document and HTML. Keep the latest snapshot for the next edit.
+replacement. A correction within a word can also refresh just one
+top-level paragraph, including inline formatting and reference links.
+
+```python
+from patitas import Markdown
+
+md = Markdown()
+draft = md.preview("Read the **guode** [here][docs].\n\n[docs]: /guide")
+i = draft.source.index("guode") + 2
+corrected = draft.edit(i, i + 1, "i")
+assert "<strong>guide</strong>" in corrected.html
+assert 'href="/guide"' in corrected.html
+```
+
+Paragraph reuse requires a single letter between two letters and no
+plugins. Changes to reference definitions, insertions, deletions and
+changes in rendered length rebuild the preview. Custom registries,
+syntax highlighting or an installed icon resolver disable reuse.
+Each snapshot retains its source, document and HTML. Keep the latest
+snapshot for the next edit.
 
 ## Parse Cache
 

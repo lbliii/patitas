@@ -125,7 +125,7 @@ process under varying machine load.
 python -m benchmarks.preview_edits /tmp/fura-dd-en3/content /tmp/fura-k8s-audit19/content
 ```
 
-The [sampling method](../benchmarks/README.md#fenced-code-previews) selected
+The [sampling method](../benchmarks/README.md#incremental-html-previews) selected
 249 English Datadog and 317 multilingual Kubernetes documents. The edits
 were synthetic single-letter substitutions in real bodies of at least
 20,000 characters. Source, AST including positions, and HTML matched a
@@ -150,6 +150,41 @@ dividing the two medians.
 The groups overlap. Only 48 of the first random edits qualified for
 reuse. The large gain is specific to eligible fences. No typing-frequency
 model, insertion speedup or general Markdown speedup is implied.
+
+## Paragraph corrections in HTML previews
+
+A preview records the original inline input range and rendered HTML range
+for eligible top-level paragraphs. It retains a read-only reference table.
+A one-letter correction between letters reparses the paragraph with the
+same settings and reference definitions. If a later nested block added
+definitions, the earlier paragraph is ineligible. If the HTML changes
+length, rebuilding prevents stale offsets in later edits.
+
+The [benchmark](../benchmarks/README.md#incremental-html-previews) uses
+the same command, sample and timing method as the fence study. The two
+runs below compare warm edits with incremental parsing plus full rendering
+on CPython 3.14.8, macOS ARM64, one process under varying machine load.
+Both methods build complete source and HTML strings. The measurements
+exclude initial preview construction and browser layout.
+
+Of 9,056 sampled substitutions, 2,629 updated a single paragraph and 786
+refreshed a fence. The edited source, tree including positions and HTML
+matched fresh parsing and rendering throughout. An additional replay
+applied all 16 edits per file in sequence using Unicode letters and
+checked the result against a fresh parse after each edit.
+
+| Sample | Documents | Median paired speedup | Aggregate speedup |
+| --- | ---: | ---: | ---: |
+| First eligible paragraph edit | 449 | 132–139× | 131–135× |
+| First eligible fence edit | 223 | 374–390× | 270–283× |
+| First random edit | 566 | 1.03–1.07× | 1.58–1.59× |
+| Random edits requiring a rebuild | 334 | 0.97× | 0.97× |
+
+The samples overlap. In the first random edit group, 184 edits used
+paragraph reuse, 48 used fence reuse and 334 rebuilt. The rebuild group
+took roughly 3% more time in aggregate than the baseline. The large gain
+for eligible paragraphs is specific to these substitutions. Insertions
+and deletions still rebuild the preview.
 
 ## Remaining issues in priority order
 
