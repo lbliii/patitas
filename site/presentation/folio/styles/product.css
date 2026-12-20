@@ -832,6 +832,7 @@ body.fura-root[data-fura-presentation] {
   }
   & .imprint h1 {
     font: 400 8.9vw/0.86 var(--head);
+    text-wrap: nowrap;
     letter-spacing: -0.083em;
     margin: 2.4vw 0 2vw -0.048em;
   }
@@ -922,7 +923,7 @@ body.fura-root[data-fura-presentation] {
   }
   @media (min-width: 1650px) {
     & .foliohero {
-      padding-left: 8vw;
+      padding-inline: 8vw;
     }
   }
   @media (max-width: 1130px) {
