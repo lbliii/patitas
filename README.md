@@ -42,6 +42,8 @@ The paragraph becomes a heading. Readers can now link straight to `#install`.
 The default renderer preserves raw HTML and URLs. For comments or other
 user submissions, [sanitize the document](#rendering-user-submissions) before rendering.
 
+[Extract an outline from a Markdown file](https://lbliii.github.io/patitas/use-cases/outline/)
+
 ## One document, two views
 
 Which lines belong in a menu? `parse()` returns a typed, immutable tree.
