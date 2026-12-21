@@ -28,6 +28,20 @@ Try one real page with [markdown-it-py][mdit], [Python-Markdown][pymd],
 handling and extensions you rely on. If you also build a menu or check links,
 compare how each library represents the document.
 
+Start with two lines that look like headings. One belongs to a shell script.
+
+```python
+from patitas import Heading, extract_text, parse
+
+source = "# Install\n\n~~~sh\n# a comment\n~~~"
+headings = [extract_text(node) for node in parse(source).children if isinstance(node, Heading)]
+assert headings == ["Install"]
+```
+
+Use the same input with your current parser. If you build a table of
+contents, compare the entries it produces. The [heading menu walkthrough](/docs/get-started/quickstart/)
+shows how to turn the result into links.
+
 ## At a Glance
 
 | Dimension | Patitas | markdown-it-py | Python-Markdown | mistune |
