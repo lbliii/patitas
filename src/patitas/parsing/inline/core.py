@@ -8,6 +8,7 @@ Safe for concurrent use when each parser instance is used by one thread.
 
 """
 
+import re
 from typing import TYPE_CHECKING
 
 from patitas.nodes import (
@@ -49,6 +50,11 @@ if TYPE_CHECKING:
 def _may_have_autolinks(text: str) -> bool:
     """Necessary markers for an email, HTTP(S) URL or mixed-case www. link."""
     return "@" in text or "://" in text or ("." in text and "www." in text.lower())
+
+
+# Search a single literal character class in C. No repetitions or backtracking.
+# The grammar and the extended autolink scanner still own every special character.
+_next_special = re.compile("[" + re.escape("".join(sorted(INLINE_SPECIAL))) + "]").search
 
 
 class InlineParsingCoreMixin:
@@ -95,7 +101,7 @@ class InlineParsingCoreMixin:
 
         # Most table cells, link labels and short paragraphs are plain text.
         # Preserve the same single Text node and the caller's source span.
-        if INLINE_SPECIAL.isdisjoint(text) and not (
+        if _next_special(text) is None and not (
             self._autolinks_enabled and _may_have_autolinks(text)
         ):
             return (Text(location=location, content=text),)
@@ -131,6 +137,20 @@ class InlineParsingCoreMixin:
 
         while pos < text_len:
             char = text[pos]
+
+            if char not in INLINE_SPECIAL:
+                if scan_links:
+                    # URLs can contain special characters, so the link scanner
+                    # must see the full remaining text and its left boundary.
+                    prev_char = text[pos - 1] if pos else None
+                    autolink_tokens, pos = scan_text_for_autolinks(text, pos, prev_char, location)
+                    tokens.extend(autolink_tokens)
+                else:
+                    match = _next_special(text, pos + 1)
+                    stop = match.start() if match else text_len
+                    tokens_append(TextToken(content=text[pos:stop]))
+                    pos = stop
+                continue
 
             # Code span: `code` - handle first to avoid delimiter confusion
             if char == "`":
@@ -435,28 +455,6 @@ class InlineParsingCoreMixin:
                 tokens_append(TextToken(content="&"))
                 pos += 1
                 continue
-
-            # Regular text - accumulate using frozenset lookup (O(1) per char)
-            text_start = pos
-            if scan_links:
-                # GFM extended autolinks: scan the full text from here for bare
-                # URLs / www links / emails. The scanner reads past inline-special
-                # characters that are valid inside a URL body (e.g. '&' '~' '$'
-                # '_'), so it is driven from the full text rather than a run
-                # pre-truncated at the next special char. It returns the position
-                # at which it stopped (the next non-autolink special char, or end)
-                # so the main loop resumes there. The character preceding the
-                # start (or None at start-of-text) drives the left-boundary rule.
-                prev_char = text[text_start - 1] if text_start > 0 else None
-                autolink_tokens, pos = scan_text_for_autolinks(
-                    text, text_start, prev_char, location
-                )
-                tokens.extend(autolink_tokens)
-            else:
-                while pos < text_len and text[pos] not in INLINE_SPECIAL:
-                    pos += 1
-                if pos > text_start:
-                    tokens_append(TextToken(content=text[text_start:pos]))
 
         return tokens
 

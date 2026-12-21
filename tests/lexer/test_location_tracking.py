@@ -6,6 +6,7 @@ offsets, and byte offsets are correctly tracked.
 """
 
 from patitas.lexer import Lexer
+from patitas.location import SourceLocation
 from patitas.tokens import TokenType
 
 
@@ -245,3 +246,12 @@ def test_reference_definitions_consume_each_newline_once() -> None:
         if token.type == TokenType.LINK_REFERENCE_DEF:
             assert loc.end_lineno == source.count("\n", 0, loc.end_offset) + 1
         assert loc.source_file == "example.md"
+
+
+def test_deferred_locations_survive_lexer_advancing_to_eof() -> None:
+    tokens = list(Lexer("αβ\n\nline\n", source_file="page.md").tokenize())
+    assert all(token._location_cache is None for token in tokens)
+    assert tokens[1].location == SourceLocation(2, 1, 3, 4, 3, 1, "page.md")
+    assert tokens[0].location == SourceLocation(1, 1, 0, 3, 2, 1, "page.md")
+    assert tokens[-1].location == SourceLocation(4, 1, 9, 9, 4, 1, "page.md")
+    assert tokens[0].location is tokens[0].location

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-20
+
+### Changed
+
+- Reduce Markdown parsing work by scanning ordinary inline text in runs,
+  dispatching directly to block scanners and deferring token locations until read.
+
 ## [0.7.2] - 2026-12-20
 
 ### Changed
