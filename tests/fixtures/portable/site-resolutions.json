@@ -1,5 +1,5 @@
 {
   "docs/get-started/installation.md": {
-    ":::{related}\n:limit: 3\n:section_title: Next Steps\n:::": "- [Get Started](_index.md)\n- [Quickstart](quickstart.md)"
+    ":::{related}\n:limit: 3\n:section_title: Next Steps\n:::": "- [Build a Markdown heading menu with Patitas](quickstart.md)\n- [Render Markdown as HTML in Python with Patitas](_index.md)"
   }
 }
