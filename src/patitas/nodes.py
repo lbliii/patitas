@@ -252,6 +252,9 @@ type Inline = (
 class Heading(Node):
     """ATX or setext heading.
 
+    See how to [build a heading menu](https://lbliii.github.io/patitas/docs/get-started/quickstart/)
+    without treating comments inside a code fence as headings.
+
     Markdown: `# Heading` or a line of text underlined with `======`
     HTML: <h1>Heading</h1>
 
