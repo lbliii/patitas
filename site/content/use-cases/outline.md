@@ -27,6 +27,26 @@ Handbook
   Run
 ```
 
+## Is Install a heading or a shell comment?
+
+A line scanner can build a perfectly good menu from a plain list of
+headings. Now fence `# Install` as a shell example, leaving the line
+itself untouched. Should the menu still take someone there?
+
+| Where the line appears | Scan for a leading hash | Read Patitas heading nodes |
+|---|---|---|
+| Between two paragraphs | Handbook, Install, Run | Handbook, Install, Run |
+| Inside a shell fence | Handbook, Install, Run | Handbook, Run |
+
+[Move Install across the fence](https://lbliii.github.io/lbliii/markdown-ast-explorer/#compare).
+In the downloadable example, the only change to the input is a pair of
+fence lines. Patitas groups the comment with the code. Your menu code
+asks for a `Heading` and never needs its own rules for where a fence ends.
+
+Other Markdown parsers can recognize fences too. The useful part here
+is that the same typed blocks you inspect for the menu also give you
+the [source section to copy](#extract-a-markdown-section-between-headings).
+
 ## Keep examples out of the menu
 
 A line beginning with a hash in a shell example looks like a heading.
