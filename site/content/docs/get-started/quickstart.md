@@ -1,6 +1,6 @@
 ---
-title: Quickstart
-description: Build a menu from headings and keep code comments out of it.
+title: "Build a Markdown heading menu with Patitas"
+description: "Parse release notes into a menu that includes real headings and ignores comments inside fenced code."
 draft: false
 weight: 20
 lang: en
@@ -14,9 +14,10 @@ keywords:
 - tutorial
 category: onboarding
 icon: zap
+nav_title: "Quickstart"
 ---
 
-# Quickstart
+# Build a Markdown heading menu with Patitas
 
 The release notes now include a shell command. How do you keep the comment
 `# a comment` out of the menu? Ask Patitas for headings.

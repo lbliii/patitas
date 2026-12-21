@@ -1,6 +1,6 @@
 ---
-title: Inline Syntax
-description: Emphasis, strong, code, and other inline elements
+title: "Inline Markdown formatting in Patitas"
+description: "Write emphasis, bold text and inline code and compare their rendered output."
 draft: false
 weight: 10
 lang: en
@@ -16,9 +16,10 @@ keywords:
 - code
 category: reference
 icon: type
+nav_title: "Inline Syntax"
 ---
 
-# Inline Syntax
+# Inline Markdown formatting in Patitas
 
 Inline elements appear within paragraphs and other block elements.
 

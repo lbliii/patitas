@@ -1,5 +1,5 @@
 ---
-title: Documentation
+title: "Patitas documentation for parsing Markdown in Python"
 draft: false
 weight: 5
 lang: en
@@ -7,7 +7,7 @@ cascade:
   type: doc
   variant: standard
 category: documentation
-description: Render Markdown, write a guide, build an outline or look up the Python API.
+description: "Render Markdown as HTML, inspect a syntax tree or build a menu from the headings in a guide."
 keywords:
 - documentation
 - markdown
@@ -23,9 +23,10 @@ tags:
 - documentation
 variant: overview
 icon: book-open
+nav_title: "Documentation"
 ---
 
-# Documentation
+# Patitas documentation for parsing Markdown in Python
 
 ## Start Here
 

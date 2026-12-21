@@ -1,6 +1,6 @@
 ---
-title: Tabs
-description: Tabbed content panels
+title: "Add tabbed examples to Markdown with Patitas"
+description: "Group alternative instructions into tabs so readers can follow the example for their environment."
 draft: false
 weight: 40
 lang: en
@@ -14,9 +14,10 @@ keywords:
 - panels
 category: reference
 icon: columns
+nav_title: "Tabs"
 ---
 
-# Tabs
+# Add tabbed examples to Markdown with Patitas
 
 Display content in tabbed panels.
 

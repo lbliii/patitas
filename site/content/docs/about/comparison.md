@@ -1,6 +1,6 @@
 ---
-title: Parser Comparison
-description: Compare Patitas with markdown-it-py, Python-Markdown, and mistune
+title: "Compare Patitas with other Python Markdown parsers"
+description: "Compare parsing and rendering workflows in Patitas, markdown-it-py, Python-Markdown and mistune."
 draft: false
 weight: 40
 lang: en
@@ -18,9 +18,10 @@ keywords:
 - typed ast
 category: explanation
 icon: table
+nav_title: "Parser Comparison"
 ---
 
-# Parser Comparison
+# Compare Patitas with other Python Markdown parsers
 
 Try one real page with [markdown-it-py][mdit], [Python-Markdown][pymd],
 [mistune][mistune] or Patitas. Compare the generated heading IDs, HTML

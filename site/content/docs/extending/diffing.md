@@ -1,6 +1,6 @@
 ---
-title: AST Diffing
-description: Structural diff on frozen AST trees
+title: "Compare two Markdown syntax trees with Patitas"
+description: "Inspect structural changes between frozen syntax trees when a document has been edited."
 draft: false
 weight: 30
 lang: en
@@ -16,9 +16,10 @@ keywords:
 - changes
 category: how-to
 icon: git-compare
+nav_title: "AST Diffing"
 ---
 
-# AST Diffing
+# Compare two Markdown syntax trees with Patitas
 
 Compare two Document trees and get a changeset describing what was added,
 removed, or modified. Shared frozen nodes can be skipped by identity.

@@ -1,6 +1,6 @@
 ---
-title: Get Started
-description: Turn Markdown into HTML in Python. Change a paragraph into a heading and use it in a page outline.
+title: "Render Markdown as HTML in Python with Patitas"
+description: Compare the HTML from Patitas and its CommonMark profile. See why a Markdown heading can lose its linkable ID.
 draft: false
 weight: 10
 lang: en
@@ -19,7 +19,10 @@ category: onboarding
 cascade:
   type: doc
 icon: arrow-clockwise
+nav_title: "Get Started"
 ---
+
+If you need a link to a heading, the default `Markdown()` renderer adds an ID. The CommonMark profile omits that ID. Compare the two outputs below using the same `## Install` heading.
 
 ## Install
 

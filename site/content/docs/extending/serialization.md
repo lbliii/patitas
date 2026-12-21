@@ -1,6 +1,6 @@
 ---
-title: Serialization
-description: Cache and transfer AST as dict or JSON
+title: "Save a Patitas Markdown AST as JSON"
+description: "Convert a parsed document to a dictionary or JSON for caching or transfer between processes."
 draft: false
 weight: 25
 lang: en
@@ -19,9 +19,10 @@ keywords:
 - ast
 category: how-to
 icon: database
+nav_title: "Serialization"
 ---
 
-# Serialization
+# Save a Patitas Markdown AST as JSON
 
 Save a parsed document as a dictionary or JSON. Keep the original Markdown
 with it for fenced code. After loading a tree, supply the profile and plugins

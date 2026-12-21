@@ -1,6 +1,6 @@
 ---
-title: Plugins
-description: Enable tables, strikethrough, task lists, footnotes, math and bare links.
+title: "Enable tables, task lists and other Patitas plugins"
+description: "Choose extensions for strikethrough, footnotes, math and bare links when parsing Markdown."
 draft: false
 weight: 20
 lang: en
@@ -14,9 +14,10 @@ keywords:
 - bundle
 category: how-to
 icon: puzzle
+nav_title: "Plugins"
 ---
 
-# Plugins
+# Enable tables, task lists and other Patitas plugins
 
 ## Using Plugins
 

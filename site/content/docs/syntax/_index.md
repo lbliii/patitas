@@ -1,6 +1,6 @@
 ---
-title: Syntax
-description: Write Markdown headings, paragraphs, links, lists and code blocks.
+title: "Markdown syntax supported by Patitas"
+description: "Check how to write headings, paragraphs, lists, inline formatting and fenced code blocks."
 draft: false
 weight: 20
 lang: en
@@ -19,9 +19,10 @@ category: reference
 cascade:
   type: doc
 icon: code
+nav_title: "Syntax"
 ---
 
-# Syntax
+# Markdown syntax supported by Patitas
 
 Start a line with `##` and a space to make a second-level heading. Put the same
 characters between backticks and they appear as code.

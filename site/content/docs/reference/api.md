@@ -1,6 +1,6 @@
 ---
-title: API Reference
-description: Render HTML, inspect Markdown, sanitize a document or reuse a parse.
+title: "Patitas Python functions for parsing and rendering"
+description: "Look up signatures for rendering HTML, inspecting Markdown, sanitizing a document and reusing a parse."
 draft: false
 weight: 10
 lang: en
@@ -24,9 +24,10 @@ keywords:
 - from_dict
 category: reference
 icon: code
+nav_title: "API Reference"
 ---
 
-# API Reference
+# Patitas Python functions for parsing and rendering
 
 Use [Markdown](#markdown) for HTML in one call. For a menu or link checker,
 [parse](#parse) the source, read the [nodes](../nodes/) and [render](#render)

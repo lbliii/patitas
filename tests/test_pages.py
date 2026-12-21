@@ -57,7 +57,8 @@ def test_production_build_emits_html_for_guides_and_dated_releases(public: Path)
     for filename in ("sculpture.jpg", "sculpture-m.jpg"):
         asset = "docs-presentation/folio/branding/" + filename
         assert MOUNT + asset in home and (public / asset).stat().st_size > 0
-    assert "Get Started" in (public / "docs/get-started/index.html").read_text(encoding="utf-8")
+    guide = (public / "docs/get-started/index.html").read_text(encoding="utf-8")
+    assert re.search(r"<h1\b[^>]*>Render Markdown as HTML in Python with Patitas</h1>", guide)
     release = (public / "releases/0.5.0/index.html").read_text(encoding="utf-8")
     blocks = re.findall(r'<script[^>]* type="application/ld\+json">(.*?)</script>', release, re.S)
     articles = [json.loads(block) for block in blocks]

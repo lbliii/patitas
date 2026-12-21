@@ -1,6 +1,6 @@
 ---
-title: Examples
-description: Run Python examples for rendering, menus, directives, notebooks and edits.
+title: "Runnable Python examples for Patitas Markdown"
+description: "Find a starting point for rendering, heading menus, directives, notebook content or document edits."
 draft: false
 weight: 30
 lang: en
@@ -14,9 +14,10 @@ keywords:
 - runnable
 category: onboarding
 icon: play
+nav_title: "Examples"
 ---
 
-# Examples
+# Runnable Python examples for Patitas Markdown
 
 [Try the first example without a checkout](/docs/get-started/#parse-markdown).
 

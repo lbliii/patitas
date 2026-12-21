@@ -1,6 +1,6 @@
 ---
-title: Architecture
-description: How the lexer, parser, and renderer work
+title: "How Patitas turns Markdown into HTML"
+description: "Trace Markdown through the lexer, parser and renderer to locate where a document changes structure."
 draft: false
 weight: 10
 lang: en
@@ -15,9 +15,10 @@ keywords:
 - ast
 category: explanation
 icon: cpu
+nav_title: "Architecture"
 ---
 
-# Architecture
+# How Patitas turns Markdown into HTML
 
 Follow a heading from the first `#` in the source to the link target in the rendered page.
 

@@ -1,6 +1,6 @@
 ---
-title: Links
-description: Inline links, reference links, and autolinks
+title: "Markdown links and references in Patitas"
+description: "Choose an inline link, a reusable link reference or an autolink and check the destination."
 draft: false
 weight: 30
 lang: en
@@ -15,9 +15,10 @@ keywords:
 - autolinks
 category: reference
 icon: link
+nav_title: "Links"
 ---
 
-# Links
+# Markdown links and references in Patitas
 
 Various ways to create links in Markdown.
 

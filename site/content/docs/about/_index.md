@@ -1,6 +1,6 @@
 ---
-title: About
-description: Architecture, performance, security, and design philosophy for the Patitas Python Markdown parser
+title: "How Patitas parses and renders Markdown"
+description: "Explore the parser design, compare alternatives and check how concurrency and security affect a Markdown pipeline."
 draft: false
 weight: 60
 lang: en
@@ -19,9 +19,10 @@ category: explanation
 cascade:
   type: doc
 icon: info
+nav_title: "About"
 ---
 
-# About
+# How Patitas parses and renders Markdown
 
 Compare parsers and review the tradeoffs for your workload. For public input,
 read the [security limits and output policies](https://github.com/lbliii/patitas/blob/main/docs/security.md).
