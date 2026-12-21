@@ -1,5 +1,5 @@
 ---
-title: Get Started
+title: "Render Markdown as HTML in Python with Patitas"
 description: Turn Markdown into HTML in Python. Change a paragraph into a heading and use it in a page outline.
 draft: false
 weight: 10
@@ -19,6 +19,7 @@ category: onboarding
 cascade:
   type: doc
 icon: arrow-clockwise
+nav_title: "Get Started"
 ---
 
 ## Install

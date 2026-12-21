@@ -1,6 +1,6 @@
 ---
-title: Troubleshooting
-description: Diagnose import errors, unexpected HTML, missing code and slow parsing.
+title: "Troubleshoot Patitas imports and Markdown output"
+description: "Identify why a Python import fails, a code block disappears or the rendered HTML differs from the source."
 draft: false
 weight: 70
 lang: en
@@ -16,9 +16,10 @@ category: how-to
 cascade:
   type: doc
 icon: alert-triangle
+nav_title: "Troubleshooting"
 ---
 
-# Troubleshooting
+# Troubleshoot Patitas imports and Markdown output
 
 ## Import Errors
 

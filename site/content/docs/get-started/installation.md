@@ -1,6 +1,6 @@
 ---
-title: Installation
-description: Install Patitas and optional extras
+title: "Install Patitas and its optional Markdown extras"
+description: "Add the Python parser to a project and choose extra dependencies for features such as code highlighting."
 draft: false
 weight: 10
 lang: en
@@ -15,9 +15,10 @@ keywords:
 - requirements
 category: onboarding
 icon: download
+nav_title: "Installation"
 ---
 
-# Installation
+# Install Patitas and its optional Markdown extras
 
 ## Requirements
 

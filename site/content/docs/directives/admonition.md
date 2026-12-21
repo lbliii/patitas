@@ -1,6 +1,6 @@
 ---
-title: Admonition
-description: Callout boxes for notes, warnings, and tips
+title: "Add notes, tips and warnings to Markdown with Patitas"
+description: "Use an admonition to draw attention to a warning or give a reader a short hint beside a step."
 draft: false
 weight: 10
 lang: en
@@ -16,9 +16,10 @@ keywords:
 - callout
 category: reference
 icon: alert-circle
+nav_title: "Admonition"
 ---
 
-# Admonition
+# Add notes, tips and warnings to Markdown with Patitas
 
 Callout boxes for highlighting important information.
 

@@ -1,6 +1,6 @@
 ---
-title: Container
-description: Generic wrapper divs for styling
+title: "Wrap Markdown in a styled container with Patitas"
+description: "Group related blocks in a single HTML wrapper so a stylesheet can target the group."
 draft: false
 weight: 20
 lang: en
@@ -15,9 +15,10 @@ keywords:
 - styling
 category: reference
 icon: square
+nav_title: "Container"
 ---
 
-# Container
+# Wrap Markdown in a styled container with Patitas
 
 Generic wrapper div for applying custom styling.
 

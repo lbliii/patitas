@@ -1,6 +1,6 @@
 ---
-title: Reference
-description: Find Python functions, parser settings and fields on Markdown nodes.
+title: "Patitas parser, renderer and Markdown node reference"
+description: "Find the Python API entry point, parser settings or fields on a document node."
 draft: false
 weight: 50
 lang: en
@@ -18,9 +18,10 @@ category: reference
 cascade:
   type: doc
 icon: bookmark
+nav_title: "Reference"
 ---
 
-# Reference
+# Patitas parser, renderer and Markdown node reference
 
 | Task | Python API |
 | --- | --- |

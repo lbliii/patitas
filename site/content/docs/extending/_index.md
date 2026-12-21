@@ -1,6 +1,6 @@
 ---
-title: Extending
-description: Enable Markdown features, add directives or work with a parsed document.
+title: "Extend the Patitas Markdown parser"
+description: "Choose a plugin, define a directive or transform an existing syntax tree before rendering."
 draft: false
 weight: 40
 lang: en
@@ -17,9 +17,10 @@ category: how-to
 cascade:
   type: doc
 icon: starburst
+nav_title: "Extending"
 ---
 
-# Extending
+# Extend the Patitas Markdown parser
 
 ## Add syntax
 

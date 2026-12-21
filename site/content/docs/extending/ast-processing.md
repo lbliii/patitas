@@ -1,6 +1,6 @@
 ---
-title: AST Processing
-description: Visit and transform the Markdown AST
+title: "Visit and transform a Markdown AST with Patitas"
+description: "Find headings nested inside quotes or change heading levels while keeping the original document intact."
 draft: false
 weight: 40
 lang: en
@@ -18,9 +18,10 @@ keywords:
 - traverse
 category: how-to
 icon: tree
+nav_title: "AST Processing"
 ---
 
-# AST Processing
+# Visit and transform a Markdown AST with Patitas
 
 A menu built from `doc.children` skips headings inside quotes. Use `BaseVisitor`
 to find them, or `transform()` to change the heading levels in a new tree.

@@ -1,6 +1,6 @@
 ---
-title: Block Syntax
-description: Paragraphs, headings, lists, and other block elements
+title: "Markdown paragraphs, headings and lists in Patitas"
+description: "See where a paragraph ends, how a heading starts and how to combine block elements in a list."
 draft: false
 weight: 20
 lang: en
@@ -15,9 +15,10 @@ keywords:
 - blockquotes
 category: reference
 icon: layout
+nav_title: "Block Syntax"
 ---
 
-# Block Syntax
+# Markdown paragraphs, headings and lists in Patitas
 
 A blank line separates paragraphs. A heading can start a new section even without a blank line before it.
 

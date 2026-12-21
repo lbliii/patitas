@@ -1,6 +1,6 @@
 ---
-title: Thread Safety
-description: Free-threading and concurrency support
+title: "Parse Markdown concurrently with Patitas"
+description: "Learn how Patitas handles parser state across calls and what to consider on free-threaded Python."
 draft: false
 weight: 30
 lang: en
@@ -15,9 +15,10 @@ keywords:
 - gil
 category: explanation
 icon: lock
+nav_title: "Thread Safety"
 ---
 
-# Thread Safety
+# Parse Markdown concurrently with Patitas
 
 Parse documents independently, then share the resulting immutable trees
 with readers. The examples below run in order on standard Python 3.14

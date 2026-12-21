@@ -1,6 +1,6 @@
 ---
-title: Performance
-description: Benchmarks and optimization strategies
+title: "Measure and improve Patitas Markdown performance"
+description: "Use the benchmark workload to decide which parsing and rendering costs matter for your documents."
 draft: false
 weight: 20
 lang: en
@@ -15,9 +15,10 @@ keywords:
 - optimization
 category: explanation
 icon: zap
+nav_title: "Performance"
 ---
 
-# Performance
+# Measure and improve Patitas Markdown performance
 
 Measure parsing and rendering separately. A static site build can reuse
 unchanged documents, while an editor often needs to update a single paragraph.

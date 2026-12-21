@@ -1,6 +1,6 @@
 ---
-title: Directives
-description: MyST-style directive extensions for the Patitas Python Markdown parser
+title: "Add MyST-style directives to Patitas Markdown"
+description: "Choose a warning, collapsible explanation, tab group or container for a Markdown guide."
 draft: false
 weight: 30
 lang: en
@@ -19,9 +19,10 @@ category: reference
 cascade:
   type: doc
 icon: layers
+nav_title: "Directives"
 ---
 
-# Directives
+# Add MyST-style directives to Patitas Markdown
 
 A directive gives a block of Markdown a job. Here `note` turns a paragraph
 into a callout. The default parser recognizes the MyST-style fence.

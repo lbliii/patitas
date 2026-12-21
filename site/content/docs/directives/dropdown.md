@@ -1,6 +1,6 @@
 ---
-title: Dropdown
-description: Collapsible content sections
+title: "Create collapsible Markdown sections in Patitas"
+description: "Use a dropdown to keep a long explanation available without interrupting the main instructions."
 draft: false
 weight: 30
 lang: en
@@ -14,9 +14,10 @@ keywords:
 - details
 category: reference
 icon: chevron-down
+nav_title: "Dropdown"
 ---
 
-# Dropdown
+# Create collapsible Markdown sections in Patitas
 
 Collapsible content sections using HTML `<details>` element.
 
