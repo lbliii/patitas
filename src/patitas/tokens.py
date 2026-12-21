@@ -8,18 +8,14 @@ Token is frozen (immutable) and safe to share across threads.
 TokenType is an enum (inherently immutable).
 
 Performance Note:
-Lexer creates SourceLocation at token creation time to avoid property
-overhead. Tokens constructed manually (e.g. in tests) use lazy creation
-when _location_cache is None.
+Token coordinates are captured immediately. SourceLocation is built on demand.
 
 """
 
 from dataclasses import dataclass, field
 from enum import Enum, auto
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from patitas.location import SourceLocation
+from patitas.location import SourceLocation
 
 
 class TokenType(Enum):
@@ -169,9 +165,6 @@ class Token:
         """
         if self._location_cache is not None:
             return self._location_cache
-
-        # Import here to avoid circular import at module load
-        from patitas.location import SourceLocation
 
         loc = SourceLocation(
             lineno=self._lineno,

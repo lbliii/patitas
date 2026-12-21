@@ -32,7 +32,6 @@ from patitas.lexer.scanners import (
     FenceScannerMixin,
     HtmlScannerMixin,
 )
-from patitas.location import SourceLocation
 from patitas.tokens import Token, TokenType
 
 
@@ -166,7 +165,14 @@ class Lexer(
         """
         source_len = self._source_len  # Local var for faster access
         while self._pos < source_len:
-            yield from self._dispatch_mode()
+            if self._mode == LexerMode.BLOCK:
+                yield from self._scan_block()
+            elif self._mode == LexerMode.CODE_FENCE:
+                yield from self._scan_code_fence_content()
+            elif self._mode == LexerMode.DIRECTIVE:
+                yield from self._scan_directive_content()
+            elif self._mode == LexerMode.HTML_BLOCK:
+                yield from self._scan_html_block_content()
 
         # Emit any accumulated HTML block content at EOF (types 1-5 may not
         # have found their closing delimiter before source ended)
@@ -174,21 +180,6 @@ class Lexer(
             yield from self._emit_html_block()
 
         yield self._make_token_at_current(TokenType.EOF, "", line_indent=0)
-
-    def _dispatch_mode(self) -> Iterator[Token]:
-        """Dispatch to appropriate scanner based on current mode.
-
-        Yields:
-            Token objects from the mode-specific scanner.
-        """
-        if self._mode == LexerMode.BLOCK:
-            yield from self._scan_block()
-        elif self._mode == LexerMode.CODE_FENCE:
-            yield from self._scan_code_fence_content()
-        elif self._mode == LexerMode.DIRECTIVE:
-            yield from self._scan_directive_content()
-        elif self._mode == LexerMode.HTML_BLOCK:
-            yield from self._scan_html_block_content()
 
     # =========================================================================
     # Window navigation helpers
@@ -327,17 +318,8 @@ class Lexer(
             line_indent: Pre-computed indent level.
 
         Returns:
-            Token with pre-created SourceLocation (avoids property overhead).
+            Token retaining raw coordinates until its location is requested.
         """
-        loc = SourceLocation(
-            lineno=self._saved_lineno,
-            col_offset=start_col if start_col is not None else self._saved_col,
-            offset=start_pos,
-            end_offset=end_pos if end_pos is not None else self._pos,
-            end_lineno=self._lineno,
-            end_col_offset=self._col,
-            source_file=self._source_file,
-        )
         return Token(
             type=token_type,
             value=value,
@@ -349,7 +331,6 @@ class Lexer(
             _end_lineno=self._lineno,
             _end_col=self._col,
             _source_file=self._source_file,
-            _location_cache=loc,
         )
 
     def _make_token_at_current(
@@ -367,17 +348,8 @@ class Lexer(
             line_indent: Pre-computed indent level.
 
         Returns:
-            Token at current position with pre-created SourceLocation.
+            Token retaining raw coordinates until its location is requested.
         """
-        loc = SourceLocation(
-            lineno=self._lineno,
-            col_offset=self._col,
-            offset=self._pos,
-            end_offset=self._pos,
-            end_lineno=self._lineno,
-            end_col_offset=self._col,
-            source_file=self._source_file,
-        )
         return Token(
             type=token_type,
             value=value,
@@ -389,5 +361,4 @@ class Lexer(
             _end_lineno=self._lineno,
             _end_col=self._col,
             _source_file=self._source_file,
-            _location_cache=loc,
         )

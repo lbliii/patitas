@@ -27,6 +27,7 @@ Release history and changelogs.
 
 ## Latest Release
 
+- [0.7.3](/releases/0.7.3/) — Faster token and inline text processing (2026-12-20)
 - [0.7.2](/releases/0.7.2/) — Faster Markdown parsing and compact AST serialization (2026-12-20)
 
 ## Earlier releases
