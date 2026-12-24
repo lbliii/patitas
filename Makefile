@@ -1,7 +1,7 @@
 # Patitas Development Makefile
 # =============================================================================
 
-.PHONY: help install dev test lint ty format check release-gate clean build docs benchmark publish release gh-release
+.PHONY: help install dev verify-personas test lint ty format check release-gate clean build docs benchmark publish release gh-release
 
 # Default target
 help:
@@ -16,6 +16,7 @@ help:
 	@echo "  make test        Run all tests"
 	@echo "  make test-fast   Run tests without slow markers"
 	@echo "  make test-cov    Run tests with coverage"
+	@echo "  make verify-personas  Run persona verification checks (FURATENA=..., CHIRP=... adds downstream suites)"
 	@echo "  make commonmark  Run CommonMark compliance tests"
 	@echo ""
 	@echo "Code Quality:"
@@ -48,6 +49,12 @@ dev:
 # =============================================================================
 # Testing
 # =============================================================================
+
+verify-personas:
+	PYTHON_GIL=0 uv run --no-sync python scripts/verify/persona_checks.py author
+	PYTHON_GIL=0 uv run --no-sync python scripts/verify/persona_checks.py integrator
+	PYTHON_GIL=0 uv run --no-sync python scripts/verify/persona_checks.py security
+	PYTHON_GIL=0 uv run --no-sync python scripts/verify/persona_checks.py downstream $(if $(FURATENA),--furatena $(FURATENA),) $(if $(CHIRP),--chirp $(CHIRP),)
 
 test:
 	uv run pytest tests/ -v

@@ -137,3 +137,7 @@ For backlog, roadmap, or prioritization work, consult all scoped stewards and pr
 
 ## Review Notes
 Flag surprises in PRs: public API drift, unused public names, suppressions, dead code, benchmark gaps, benchmark claim drift, CommonMark deltas, new dependency surface, free-threading assumptions, cache-key assumptions, docs/examples that do not run, steward disagreement, deferred/not-now findings, and any direct ecosystem coupling. Commit messages should name the domain first when practical, such as `lexer: preserve html block progress` or `docs: align benchmark claim`.
+
+## Principles And Verification
+- Principles: `docs/PRODUCT.md`, `docs/DESIGN.md`, and `SECURITY.md` (details in `docs/security.md`).
+- Verify skill: `.cursor/skills/verify-patitas/SKILL.md` (Codex symlink at `.agents/skills/verify-patitas`); run `make verify-personas`.
