@@ -43,3 +43,5 @@ Represent adopters evaluating risk: security reviewers, migration owners, and pe
 ## Own
 - Files: `docs/security.md`, `docs/performance-investigation.md`, `docs/migrate-from-mistune.md`.
 - Checks: run examples mentally and, when changed materially, with `uv run python` or focused tests; run relevant security/performance tests for behavior claims.
+
+Principles and verification: `docs/PRODUCT.md`, `docs/DESIGN.md`, root `SECURITY.md`, and the verify skill `.cursor/skills/verify-patitas/SKILL.md` (`make verify-personas`). CI baseline: `docs/maintenance/BASELINE.md`.
