@@ -1,0 +1,42 @@
+name: Publish Patitas documentation pilot
+on:
+  push:
+    tags: ['furatena-pilot/patitas-0.7.3-20261226']
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PYTHON_GIL: '0'
+      FURA_WORKERS: '2'
+      PILOT_ORIGIN: https://patitas-shards-pilot.up.railway.app
+      PILOT_IDENTITY: https://github.com/${{ github.workflow_ref }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          repository: lbliii/furatena
+          ref: bc33da262b23187ef8412c5b86f6a79440db4439
+          path: publisher
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39
+        with:
+          python-version: 3.14t
+          enable-cache: false
+      - name: Freeze the pinned release, sign, publish and replay
+        run: |
+          uv sync --project publisher --locked --no-dev --python 3.14t
+          publisher/.venv/bin/python .github/pilot/freeze.py
+          publisher/.venv/bin/python .github/pilot/publish.py
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: patitas-shard
+          path: |
+            public/
+            pin.json
+          if-no-files-found: error
+          retention-days: 30
