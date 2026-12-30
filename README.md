@@ -162,3 +162,12 @@ python -m patitas.export guide.md --format pmd -o guide.pmd
 [Patitas Verify](https://github.com/lbliii/patitas/tree/main/plugins/patitas-verify/) adds opt-in content and CommonMark
 fixture checks to Claude Code and Codex. It uses the Patitas you installed
 and doesn't edit your files.
+
+## Preview the documentation theme
+
+Run `./studio.sh` with uv to build a temporary Pages site and open Plume
+Studio. Pass a staged Pages directory to reuse an export. Click an element
+to trace its styles, then use **Compare live** to try edits across the home
+page and reader at phone or desktop widths. Review can patch local
+presentation CSS. Generated theme files stay preview-only.
+Stop with Ctrl-C.
