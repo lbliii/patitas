@@ -815,6 +815,9 @@ body.fura-root[data-fura-presentation] {
   }
   &:not(.inner) header {
     color: #fff;
+    margin-inline: 0;
+    padding-inline: var(--g);
+    background: linear-gradient(#10112988, #10112955 60%, transparent);
   }
   & .foliohero {
     position: relative;
@@ -874,7 +877,7 @@ body.fura-root[data-fura-presentation] {
     font: 400 18px/1.6 var(--sans);
   }
   & .sheet {
-    background: #fcfcff;
+    background: light-dark(#fcfcff, #242339);
     box-shadow:
       0 4px #dbdaec,
       0 5px #acacc2,
@@ -887,7 +890,7 @@ body.fura-root[data-fura-presentation] {
   }
   &.inner .hub {
     transform: none;
-    background: #fafaff;
+    background: light-dark(#fafaff, #242339);
     border-radius: 1px;
     box-shadow:
       0 5px #dbdaec,
@@ -1054,7 +1057,6 @@ body.fura-root[data-fura-presentation] {
     inset: 0;
     background:
       linear-gradient(104deg, light-dark(transparent, #101026f5), light-dark(transparent, #13112ddb) 42%, light-dark(transparent, #20204444) 68%),
-      linear-gradient(180deg, #10112940, transparent 15%),
       radial-gradient(ellipse 52% 54% at 13% 46%, light-dark(#eeeefebb, transparent) 35%, transparent 78%);
     z-index: -1;
   }
@@ -1283,7 +1285,6 @@ html:is([data-theme="dark"], [data-theme="oled"]) #page-root .folio {
   }
   & .sheet,
   & .hub {
-    background: #242339;
     box-shadow:
       0 5px #383951,
       0 12px #212036;
