@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep emphasis delimiter matching working when a delimiter character is not
+  pre-seeded in the opener index.
+
 ## [0.7.3] - 2026-12-20
 
 ### Changed

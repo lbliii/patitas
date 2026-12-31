@@ -116,7 +116,7 @@ class EmphasisMixin:
 
             # If it can close, try to find an opener
             if closer.can_close and registry.is_active(closer_idx):
-                stack = delim_index.get(closer.char, [])
+                stack = delim_index.setdefault(closer.char, [])
                 found_opener = False
 
                 # Search backwards in the stack for a valid opener
@@ -188,7 +188,7 @@ class EmphasisMixin:
                     closer_idx += 1
             elif closer.can_open:
                 # Delimiter can open but not close, add to index
-                delim_index.get(closer.char, []).append(closer_idx)
+                delim_index.setdefault(closer.char, []).append(closer_idx)
                 closer_idx += 1
             else:
                 # Can neither open nor close (rare/impossible per CM flanking rules)
