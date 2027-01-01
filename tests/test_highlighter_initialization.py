@@ -22,6 +22,7 @@ def test_first_render_cannot_publish_an_incomplete_import(monkeypatch):
         return provider
 
     monkeypatch.setattr(highlighting, "_highlighter", None)
+    monkeypatch.setattr(highlighting, "_highlighter_kind", None)
     monkeypatch.setattr(highlighting, "_tried_rosettes", False)
     monkeypatch.setattr(builtins, "__import__", delayed)
     with ThreadPoolExecutor(max_workers=1) as pool:
