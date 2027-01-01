@@ -18,6 +18,7 @@ Future: Could generate Cython code for even faster dispatch.
 """
 
 from collections.abc import Callable
+from threading import Lock
 from typing import TYPE_CHECKING, cast
 
 from patitas.tokens import TokenType
@@ -144,14 +145,20 @@ def build_dispatcher() -> PatternDispatcher:
 # Build dispatcher at module load time
 # This is the "compile-time" part - happens once per process
 _DISPATCHER: PatternDispatcher | None = None
+_DISPATCHER_LOCK = Lock()
 
 
 def get_dispatcher() -> PatternDispatcher:
-    """Get the global pattern dispatcher (lazy initialization)."""
+    """Get the global pattern dispatcher (thread-safe lazy initialization)."""
     global _DISPATCHER
-    if _DISPATCHER is None:
-        _DISPATCHER = build_dispatcher()
-    return _DISPATCHER
+    dispatcher = _DISPATCHER
+    if dispatcher is None:
+        with _DISPATCHER_LOCK:
+            dispatcher = _DISPATCHER
+            if dispatcher is None:
+                dispatcher = build_dispatcher()
+                _DISPATCHER = dispatcher
+    return dispatcher
 
 
 def dispatch_parse(

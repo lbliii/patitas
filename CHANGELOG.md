@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Keep emphasis delimiter matching working when a delimiter character is not
   pre-seeded in the opener index.
+- Build the compiled pattern dispatcher and the unknown source-location
+  placeholder once when many threads start together.
+
+### Changed
+
+- Classify a configured syntax highlighter when it is set, instead of checking
+  the highlighter protocol on every code block.
+- Compile the tab-item matcher once per process instead of once per tab-set.
 
 ## [0.7.3] - 2026-12-20
 

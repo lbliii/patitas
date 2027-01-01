@@ -9,9 +9,11 @@ SourceLocation is frozen (immutable) and safe to share across threads.
 """
 
 from dataclasses import dataclass
+from threading import Lock
 
 # Module-level singleton (created once at import or on first use)
 _UNKNOWN_LOCATION: SourceLocation | None = None
+_UNKNOWN_LOCATION_LOCK = Lock()
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,6 +63,11 @@ class SourceLocation:
         Use for AST nodes created synthetically or when location is unavailable.
         """
         global _UNKNOWN_LOCATION
-        if _UNKNOWN_LOCATION is None:
-            _UNKNOWN_LOCATION = cls(lineno=0, col_offset=0)
-        return _UNKNOWN_LOCATION
+        location = _UNKNOWN_LOCATION
+        if location is None:
+            with _UNKNOWN_LOCATION_LOCK:
+                location = _UNKNOWN_LOCATION
+                if location is None:
+                    location = cls(lineno=0, col_offset=0)
+                    _UNKNOWN_LOCATION = location
+        return location

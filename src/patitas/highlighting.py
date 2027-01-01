@@ -25,7 +25,7 @@ Usage:
 
 from collections.abc import Callable
 from threading import Lock
-from typing import Protocol, runtime_checkable
+from typing import Literal, Protocol, cast, runtime_checkable
 
 
 @runtime_checkable
@@ -88,9 +88,31 @@ class Highlighter(Protocol):
 SimpleHighlighter = Callable[[str, str], str]
 
 # Global highlighter
+_HighlighterKind = Literal["protocol", "simple"]
 _highlighter: Highlighter | SimpleHighlighter | None = None
+_highlighter_kind: _HighlighterKind | None = None
 _tried_rosettes: bool = False
 _publication_lock = Lock()
+
+
+def _classify_highlighter(
+    highlighter: Highlighter | SimpleHighlighter | None,
+) -> _HighlighterKind | None:
+    """Classify a highlighter once so render paths skip Protocol checks."""
+    if highlighter is None:
+        return None
+    if isinstance(highlighter, Highlighter):
+        return "protocol"
+    if callable(highlighter):
+        return "simple"
+    return None
+
+
+def _publish_highlighter(highlighter: Highlighter | SimpleHighlighter | None) -> None:
+    """Store the highlighter together with its configuration-time classification."""
+    global _highlighter, _highlighter_kind
+    _highlighter = highlighter
+    _highlighter_kind = _classify_highlighter(highlighter)
 
 
 def set_highlighter(highlighter: Highlighter | SimpleHighlighter | None) -> None:
@@ -101,14 +123,13 @@ def set_highlighter(highlighter: Highlighter | SimpleHighlighter | None) -> None
             function that takes (code, language) and returns HTML.
             Pass None to clear the highlighter.
     """
-    global _highlighter
     with _publication_lock:
-        _highlighter = highlighter
+        _publish_highlighter(highlighter)
 
 
 def _try_import_rosettes() -> bool:
     """Try to import and configure Rosettes highlighter."""
-    global _highlighter, _tried_rosettes
+    global _tried_rosettes
 
     if _tried_rosettes:
         return _highlighter is not None
@@ -154,7 +175,7 @@ def _try_import_rosettes() -> bool:
 
     with _publication_lock:
         if not _tried_rosettes and _highlighter is None:
-            _highlighter = candidate
+            _publish_highlighter(candidate)
             _tried_rosettes = True
         return _highlighter is not None
 
@@ -180,11 +201,20 @@ def highlight(
     Returns:
         HTML markup (highlighted if available, plain otherwise)
     """
+    global _highlighter_kind
     highlighter = get_highlighter()
-    if isinstance(highlighter, Highlighter):
-        return highlighter.highlight(code, language, hl_lines=hl_lines, show_linenos=show_linenos)
-    if callable(highlighter):
-        return highlighter(code, language)
+    kind = _highlighter_kind
+    if highlighter is not None and kind is None:
+        # Direct assignment of the module global skipped set_highlighter().
+        kind = _classify_highlighter(highlighter)
+        if _highlighter is highlighter:
+            _highlighter_kind = kind
+    if kind == "protocol" and highlighter is not None:
+        return cast("Highlighter", highlighter).highlight(
+            code, language, hl_lines=hl_lines, show_linenos=show_linenos
+        )
+    if kind == "simple" and highlighter is not None:
+        return cast("SimpleHighlighter", highlighter)(code, language)
 
     # Fallback: plain code block with language class
     from html import escape

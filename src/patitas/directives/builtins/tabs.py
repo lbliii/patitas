@@ -355,6 +355,17 @@ class TabSetDirective:
         return slug.strip("-") or "tab"
 
 
+_TAB_ITEM_RE = re.compile(
+    r'<div class="tab-item" '
+    r'data-title="([^"]*)" '
+    r'data-selected="([^"]*)" '
+    r'data-icon="([^"]*)" '
+    r'data-badge="([^"]*)" '
+    r'data-disabled="([^"]*)">',
+    re.DOTALL,
+)
+
+
 def _extract_tab_items(text: str) -> list[TabItemData]:
     """Extract tab-item divs from rendered HTML, handling nested divs correctly.
 
@@ -365,19 +376,10 @@ def _extract_tab_items(text: str) -> list[TabItemData]:
         List of TabItemData with extracted attributes
     """
     matches: list[TabItemData] = []
-    pattern = re.compile(
-        r'<div class="tab-item" '
-        r'data-title="([^"]*)" '
-        r'data-selected="([^"]*)" '
-        r'data-icon="([^"]*)" '
-        r'data-badge="([^"]*)" '
-        r'data-disabled="([^"]*)">',
-        re.DOTALL,
-    )
 
     pos = 0
     while True:
-        match = pattern.search(text, pos)
+        match = _TAB_ITEM_RE.search(text, pos)
         if not match:
             break
 
